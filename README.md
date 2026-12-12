@@ -37,14 +37,16 @@ npm run build
 
 The repository contains `supabase/migrations/0001_initial_schema.sql` (tables, constraints, RLS policies, role guard and atomic `add_stock`, `distribute_ration` and `set_review_status` functions), `supabase/tests/access_checks.sql`, server-only data access in `lib/desk-data.ts`, protected API routes, Google sign-in pages and a Next.js 16 Proxy for session refresh.
 
-To switch on secure mode:
+The migration has been applied to the configured Supabase project and `supabase/tests/access_checks.sql` ran there successfully. Unauthenticated reads return zero rows on all desk tables. Both SQL files are also exercised locally by `npm test` against an embedded Postgres engine.
 
-1. Apply the migration SQL in the Supabase SQL editor, then run `supabase/tests/access_checks.sql` in a throwaway project. Both SQL files are already exercised locally by `npm test` against an embedded Postgres engine.
+To finish secure mode:
+
+1. (Done) Apply the migration SQL and run `supabase/tests/access_checks.sql`. `node --env-file=.env.local scripts/supabase-live-check.mjs` checks connectivity and RLS without printing credentials.
 2. Enable Google as a Supabase Auth provider and invite staff accounts. New accounts become volunteers; the owner role must be assigned in the `staff` table by the project owner.
-3. Fill `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and a server-only `SUPABASE_SERVICE_ROLE_KEY`. Never commit `.env.local` or send the service-role key to the browser.
-4. Restart the app. Without a publishable key the app remains in localStorage preview mode.
+3. (Done) `.env.local` holds the project URL and publishable key and is ignored by Git. The service-role key is optional for the app and must never be sent to the browser.
+4. Restart the app. Without a publishable key it falls back to the localStorage preview.
 
-Live connectivity checks, deployment and submission links are still pending the owner's credentials and migration setup. The CI workflow file is present locally but was excluded from the pushed commit because the Git OAuth token lacks the `workflow` scope; add it with an authorized account.
+Google OAuth client credentials, staff invitations, deployment and submission links still require the owner. The GitHub Actions workflow is committed and pushed.
 
 ## Data and privacy
 

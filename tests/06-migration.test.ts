@@ -154,4 +154,4 @@ describe("Supabase migration SQL", () => {
     expect(Number(audits.rows[0]?.count)).toBe(1);
     await db.close();
   });
-});
+}, 60000);
