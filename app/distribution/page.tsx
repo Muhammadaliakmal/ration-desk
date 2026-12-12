@@ -13,7 +13,12 @@ import {
 import { packageForMembers } from "@/lib/ration-packages";
 import { ITEM_DETAILS } from "@/lib/item-details";
 import { karachiToday } from "@/lib/desk-date";
-import { loadDeskData, saveDeskData } from "@/lib/desk-storage";
+import {
+  distributeOnServerClient,
+  loadClientDeskData,
+  saveLocalDeskData,
+  usesServerData,
+} from "@/lib/client-data";
 import { DeskShell } from "@/components/desk-shell";
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -45,18 +50,25 @@ export default function DistributionPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const loadedDesk = createRationDesk(loadDeskData(window.localStorage));
-      setDesk(loadedDesk);
-      setDate(karachiToday());
-    } catch (error) {
-      setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
-    } finally {
-      setIsLoading(false);
-    }
+    let active = true;
+    (async () => {
+      try {
+        const loadedDesk = createRationDesk(await loadClientDeskData());
+        if (!active) return;
+        setDesk(loadedDesk);
+        setDate(karachiToday());
+      } catch (error) {
+        if (active) setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
     setSlip(null);
@@ -76,6 +88,35 @@ export default function DistributionPage() {
       return;
     }
 
+    if (usesServerData()) {
+      try {
+        const result = await distributeOnServerClient(enteredCnic, date);
+        if (!result.ok) {
+          setFormError(result.error);
+          return;
+        }
+        const refreshed = createRationDesk(await loadClientDeskData());
+        const family = refreshed.getFamily(enteredCnic);
+        if (!family) {
+          setFormError("The family record could not be found after distribution.");
+          return;
+        }
+        setDesk(refreshed);
+        setSlip({
+          slip: result.slip,
+          family,
+          date,
+          size: packageForMembers(family.members).size === "small" ? "Small" : "Large",
+          quantities: result.package,
+        });
+        setCnic("");
+        setCnicFocused(false);
+      } catch (error) {
+        setFormError(`Ration was not recorded: ${describeError(error)}`);
+      }
+      return;
+    }
+
     const updatedDesk = createRationDesk(desk.getData());
     const result = updatedDesk.distribute(enteredCnic, date);
     if (!result.ok) {
@@ -90,7 +131,7 @@ export default function DistributionPage() {
     }
 
     try {
-      saveDeskData(window.localStorage, updatedDesk.getData());
+      saveLocalDeskData(updatedDesk.getData());
       setDesk(updatedDesk);
       setSlip({
         slip: result.slip,

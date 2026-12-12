@@ -14,7 +14,8 @@ import {
 import { buildReportCsv } from "@/lib/report-csv";
 import { ITEM_DETAILS } from "@/lib/item-details";
 import { karachiMonth } from "@/lib/desk-date";
-import { getFamiliesFromDeskData, loadDeskData } from "@/lib/desk-storage";
+import { getFamiliesFromDeskData } from "@/lib/desk-storage";
+import { loadClientDeskData, usesServerData } from "@/lib/client-data";
 import { DeskShell } from "@/components/desk-shell";
 
 function describeError(error: unknown): string {
@@ -25,24 +26,60 @@ export default function ReportPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
   const [month, setMonth] = useState("");
+  const [serverReport, setServerReport] = useState<MonthlyReport | null>(null);
   const [storageError, setStorageError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const saved = loadDeskData(window.localStorage);
-      const loadedDesk = createRationDesk(saved);
-      setDesk(loadedDesk);
-      setFamilies(saved === undefined ? [] : getFamiliesFromDeskData(loadedDesk.getData()));
-      setMonth(karachiMonth());
-    } catch (error) {
-      setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
-    } finally {
-      setIsLoading(false);
-    }
+    let active = true;
+    (async () => {
+      try {
+        const saved = await loadClientDeskData();
+        const loadedDesk = createRationDesk(saved);
+        if (!active) return;
+        setDesk(loadedDesk);
+        setFamilies(getFamiliesFromDeskData(loadedDesk.getData()));
+        setMonth(karachiMonth());
+      } catch (error) {
+        if (active) setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const report: MonthlyReport | null = desk && month !== "" ? desk.getMonthlyReport(month) : null;
+  useEffect(() => {
+    if (!usesServerData() || month === "") {
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch(`/api/desk/report?month=${encodeURIComponent(month)}`, { cache: "no-store" });
+        const payload: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
+            ? payload.error
+            : "The monthly report could not be loaded.");
+        }
+        if (active) setServerReport(payload as MonthlyReport);
+      } catch (error) {
+        if (active) setStorageError(describeError(error));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [month]);
+
+  const report: MonthlyReport | null = usesServerData()
+    ? serverReport
+    : desk && month !== ""
+      ? desk.getMonthlyReport(month)
+      : null;
   const areasCovered = report ? AREAS.filter((area) => report.byArea[area] > 0).length : 0;
   const itemsUsed = report ? ITEMS.filter((item) => report.stockUsed[item] > 0).length : 0;
 

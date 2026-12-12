@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 type DeskSection = "families" | "stock" | "distribution" | "report";
 
@@ -64,10 +65,20 @@ export function DeskShell({
         <div className="sidebar-note">
           <span className="note-dot" aria-hidden="true" />
           <div>
-            <strong>Local preview</strong>
-            <p>Use fictional data only. This preview saves on this device.</p>
+            <strong>{isSupabaseConfigured() ? "Staff workspace" : "Local preview"}</strong>
+            <p>
+              {isSupabaseConfigured()
+                ? "Invited accounts only. Use fictional data during development."
+                : "Use fictional data only. This preview saves on this device."}
+            </p>
           </div>
         </div>
+
+        {isSupabaseConfigured() && (
+          <form action="/auth/signout" method="post" className="signout-form">
+            <button className="signout-button" type="submit">Sign out</button>
+          </form>
+        )}
       </aside>
 
       <main className="workspace">

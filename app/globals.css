@@ -1811,3 +1811,137 @@ h2 {
     display: none;
   }
 }
+
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 15% 10%, #e6f0e8 0%, transparent 42%), var(--canvas);
+}
+
+.login-card {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 13px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.login-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 5px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--green);
+  color: #f2d6a5;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+}
+
+.login-card h1 {
+  margin-bottom: 0;
+  font-size: 28px;
+}
+
+.login-copy {
+  margin: 0 0 6px;
+  color: #536158;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.login-card .submit-button {
+  margin-top: 2px;
+}
+
+.login-link {
+  justify-self: center;
+  margin-top: 4px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login-link:hover {
+  text-decoration: underline;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.review-actions .review-note {
+  width: 100%;
+  margin: 0;
+}
+
+.review-button {
+  padding: 5px 8px;
+  border: 1px solid #cfe0d3;
+  border-radius: 7px;
+  background: #f0f7f1;
+  color: #285d3c;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.review-button:hover {
+  background: #e1efe4;
+}
+
+.review-button-reject {
+  border-color: #efccc7;
+  background: #fff5f3;
+  color: #913c35;
+}
+
+.review-button-reject:hover {
+  background: #ffe9e5;
+}
+
+.signout-form {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.signout-button {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: transparent;
+  color: #dce7dd;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.signout-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .signout-form {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .signout-button {
+    min-height: 32px;
+  }
+}

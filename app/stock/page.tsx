@@ -2,9 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { createRationDesk, ITEMS, type Item, type RationDesk } from "@/lib/ration-desk";
-import { loadDeskData, saveDeskData } from "@/lib/desk-storage";
 import { PACKAGE_DEFINITIONS } from "@/lib/ration-packages";
 import { ITEM_DETAILS } from "@/lib/item-details";
+import {
+  addStockOnServerClient,
+  loadClientDeskData,
+  saveLocalDeskData,
+  usesServerData,
+} from "@/lib/client-data";
 import { DeskShell } from "@/components/desk-shell";
 
 const EMPTY_STOCK: Record<Item, number> = {
@@ -30,19 +35,26 @@ export default function StockPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const saved = loadDeskData(window.localStorage);
-      const loadedDesk = createRationDesk(saved);
-      setDesk(loadedDesk);
-      setStock(loadedDesk.getStock());
-    } catch (error) {
-      setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
-    } finally {
-      setIsLoading(false);
-    }
+    let active = true;
+    (async () => {
+      try {
+        const saved = await loadClientDeskData();
+        const loadedDesk = createRationDesk(saved);
+        if (!active) return;
+        setDesk(loadedDesk);
+        setStock(loadedDesk.getStock());
+      } catch (error) {
+        if (active) setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
     setNotice("");
@@ -56,8 +68,28 @@ export default function StockPage() {
       return;
     }
 
-    const updatedDesk = createRationDesk(desk.getData());
     const amount = Number(quantity);
+    const savedSuffix = usesServerData() ? "Saved securely." : "Saved to this browser.";
+
+    if (usesServerData()) {
+      try {
+        const result = await addStockOnServerClient(item, amount);
+        if (!result.ok) {
+          setFormError(result.error);
+          return;
+        }
+        const refreshed = createRationDesk(await loadClientDeskData());
+        setDesk(refreshed);
+        setStock(refreshed.getStock());
+        setNotice(`${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. ${savedSuffix}`);
+        setQuantity("");
+      } catch (error) {
+        setFormError(`Stock was not saved: ${describeError(error)}`);
+      }
+      return;
+    }
+
+    const updatedDesk = createRationDesk(desk.getData());
     const result = updatedDesk.addStock(item, amount);
 
     if (!result.ok) {
@@ -66,11 +98,11 @@ export default function StockPage() {
     }
 
     try {
-      saveDeskData(window.localStorage, updatedDesk.getData());
+      saveLocalDeskData(updatedDesk.getData());
       setDesk(updatedDesk);
       setStock(updatedDesk.getStock());
       setNotice(
-        `${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. Saved to this browser.`,
+        `${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. ${savedSuffix}`,
       );
       setQuantity("");
     } catch (error) {
