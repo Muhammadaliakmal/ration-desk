@@ -4,9 +4,13 @@
 
 begin;
 
--- Two fictional staff accounts: a volunteer and a supervisor. The UUIDs are
--- placeholders; replace them with real auth.users ids in a throwaway project
--- before running these checks.
+-- Two fictional auth users are created only inside this transaction; the
+-- rollback at the end removes them. The trigger gives each a volunteer role.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000001', 'volunteer@example.test'),
+  ('00000000-0000-0000-0000-000000000002', 'supervisor@example.test')
+on conflict (id) do nothing;
+
 -- PA1/PA2: an uninvited identity has no role and cannot read records.
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000009';
 do $$
