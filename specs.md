@@ -1,6 +1,6 @@
 # Ration Desk Project Specification
 
-- Status: Draft
+- Status: Checked
 - Source: `CLIENT-BRIEF.md` and the project decisions recorded below
 
 This is the single project specification. Requirements for all four features are kept in this root file; do not create separate feature spec files.
