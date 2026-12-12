@@ -123,7 +123,7 @@
 
 ## Step 6: Supabase, authentication and production readiness
 
-> Code-only implementation finished locally on `main`: migrations, SQL policy checks, server-side role enforcement, Google sign-in routes and a server-only data-access layer are in the repository. Applying the SQL, enabling Google OAuth, filling `.env.local` with a publishable and service-role key, and live verification still require the project owner. The app stays in localStorage preview mode until a publishable key is configured.
+> Code-only implementation finished locally on `main`: migrations, SQL policy checks, server-side role enforcement, Google sign-in routes and a server-only data-access layer are in the repository. The migration and checks are verified locally against an embedded Postgres engine by `npm test`. Applying the SQL to the hosted project, enabling Google OAuth, filling `.env.local` with a publishable and service-role key, and live verification still require the project owner. The app stays in localStorage preview mode until a publishable key is configured.
 
 - [x] **6.1 Configure local Supabase environment safely.** | Files: `.env.example`, `.env.local`, `.gitignore` | Done when: only variable names/placeholders are committed, local credentials stay in ignored `.env.local`, and no service-role key is exposed to browser code.
 - [x] **6.2 Approve and add the Supabase client dependency.** | Files: `package.json`, `package-lock.json` | Done when: the package choice is confirmed, permission to install is given, and the dependency is recorded in both manifests.

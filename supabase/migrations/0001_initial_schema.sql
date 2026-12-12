@@ -40,7 +40,9 @@ create or replace function public.staff_role_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.role is distinct from old.role then
-    if new.id = auth.uid() or public.current_role() is distinct from 'owner' then
+    -- A null auth.uid() means an admin in the SQL editor bootstrapping the first owner.
+    if auth.uid() is not null
+       and (new.id = auth.uid() or public.current_role() is distinct from 'owner') then
       raise exception 'Only the project owner can change another user''s role';
     end if;
   end if;
@@ -84,7 +86,9 @@ create table if not exists public.distributions (
   cnic text not null references public.families(cnic),
   -- `date` is the Karachi-local calendar date recorded by the volunteer.
   "date" date not null,
-  month text generated always as (to_char("date", 'YYYY-MM')) stored,
+  month text generated always as (
+    extract(year from "date")::text || '-' || lpad(extract(month from "date")::text, 2, '0')
+  ) stored,
   slip text not null unique,
   package jsonb not null,
   created_by uuid references auth.users(id),
@@ -173,8 +177,8 @@ begin
   where s.item in ('flour', 'rice', 'sugar', 'oil', 'daal');
 
   slip_no := 'RD-' || lpad(nextval('public.slip_number_seq')::text, 6, '0');
-  insert into public.distributions (cnic, "date", month, slip, package, created_by)
-  values (p_cnic, p_date, month_key, slip_no, needed, auth.uid());
+  insert into public.distributions (cnic, "date", slip, package, created_by)
+  values (p_cnic, p_date, slip_no, needed, auth.uid());
 
   return jsonb_build_object('slip', slip_no, 'package', needed);
 end;

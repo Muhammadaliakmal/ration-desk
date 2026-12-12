@@ -39,7 +39,7 @@ The repository contains `supabase/migrations/0001_initial_schema.sql` (tables, c
 
 To switch on secure mode:
 
-1. Apply the migration SQL in the Supabase SQL editor, then run `supabase/tests/access_checks.sql` in a throwaway project.
+1. Apply the migration SQL in the Supabase SQL editor, then run `supabase/tests/access_checks.sql` in a throwaway project. Both SQL files are already exercised locally by `npm test` against an embedded Postgres engine.
 2. Enable Google as a Supabase Auth provider and invite staff accounts. New accounts become volunteers; the owner role must be assigned in the `staff` table by the project owner.
 3. Fill `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and a server-only `SUPABASE_SERVICE_ROLE_KEY`. Never commit `.env.local` or send the service-role key to the browser.
 4. Restart the app. Without a publishable key the app remains in localStorage preview mode.

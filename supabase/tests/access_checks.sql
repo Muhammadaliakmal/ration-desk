@@ -114,9 +114,10 @@ end $$;
 do $$
 declare decisions bigint;
 begin
+  -- An admin assigns the supervisor role, then the supervisor signs in.
+  set local request.jwt.claim.sub = '';
+  update public.staff set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000002';
   set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
-  insert into public.staff (id, role) values ('00000000-0000-0000-0000-000000000002', 'supervisor')
-  on conflict (id) do nothing;
   perform public.set_review_status('42101-7654321-9', 'eligible');
   select count(*) into decisions from public.review_decisions where cnic = '42101-7654321-9';
   if decisions <> 1 then
