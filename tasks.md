@@ -115,11 +115,11 @@
 
 ## Step 5: Verify the feature-first build
 
-- [ ] **5.1 Check navigation, responsive behavior and the agreed UI/accessibility criteria across all feature screens.** | Files: affected `app/` files | Done when: every screen links to the others and the complete workflow meets the agreed mobile, desktop and UI checks.
-- [ ] **5.2 Run the full test suite and production build on `main`.** | Files: project, `specs.md` | Done when: `npm test` and `npm run build` pass on `main`, and the root spec is marked `Done`.
-- [ ] **5.3 Run an end-to-end desk workflow with made-up data.** | Files: none unless a defect is found | Done when: register, stock, distribution and report work in sequence and data persists after refresh in the current browser; no real personal details are used.
-- [ ] **5.4 Set up GitHub Actions checks.** | Files: `.github/workflows/tests.yml` (new) | Done when: pushes to `main` run dependency install, `npm test` and `npm run build`, and the workflow is pushed with authorized GitHub permissions.
-- [ ] **5.5 Update the README for the feature-first build.** | Files: `README.md` | Done when: current functionality, localStorage limitations and the deferred Supabase/auth phase are described accurately; no live-app claim is made.
+- [x] **5.1 Check navigation, responsive behavior and the agreed UI/accessibility criteria across all feature screens.** | Files: affected `app/` files | Done when: every screen links to the others and the complete workflow meets the agreed mobile, desktop and UI checks.
+- [x] **5.2 Run the full test suite and production build on `main`.** | Files: project, `specs.md` | Done when: `npm test` and `npm run build` pass on `main`, and the root spec is marked `Done`.
+- [x] **5.3 Run an end-to-end desk workflow with made-up data.** | Files: none unless a defect is found | Done when: register, stock, distribution and report work in sequence and data persists after refresh in the current browser; no real personal details are used.
+- [x] **5.4 Set up GitHub Actions checks.** | Files: `.github/workflows/tests.yml` (new) | Done when: pushes to `main` run dependency install, `npm test` and `npm run build`, and the workflow is pushed with authorized GitHub permissions.
+- [x] **5.5 Update the README for the feature-first build.** | Files: `README.md` | Done when: current functionality, localStorage limitations and the deferred Supabase/auth phase are described accurately; no live-app claim is made.
 
 ## Step 6: Supabase, authentication and production readiness
 

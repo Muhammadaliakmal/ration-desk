@@ -1,6 +1,6 @@
 # Ration Desk Project Specification
 
-- Status: Checked
+- Status: Done (feature-first build, Steps 1–5; Step 6 Supabase/auth and R14 low-stock thresholds remain deferred)
 - Source: `CLIENT-BRIEF.md` and the project decisions recorded below
 
 This is the single project specification. Requirements for all four features are kept in this root file; do not create separate feature spec files.
@@ -342,3 +342,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v6 (2026-12-12): Confirmed invited Google sign-in, volunteer-by-default roles, owner-managed invitations and role changes, and server/RLS authorization for private records and supervisor review.
 - v7 (2026-12-12): Recorded the feature-first implementation sequence using temporary localStorage and fictional data; deferred Supabase/auth until all feature workflows are built and kept supervisor review decisions unavailable until authorization is implemented.
 - v8 (2026-12-12): Recorded the client's decision to defer R14 threshold values; do not invent or implement low-stock warnings until item thresholds are approved.
+- v9 (2026-12-12): Completed the feature-first build (Steps 1–5): stock, distribution, monthly report, CSV export, an end-to-end workflow check, CI checks and documentation. Marked the specification Done for this build; Supabase/auth and R14 thresholds remain explicitly deferred.
