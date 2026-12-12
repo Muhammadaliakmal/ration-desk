@@ -2,7 +2,7 @@
 
 - Specification: [specs.md](./specs.md)
 - Status: Draft
-- Scope: Features 1-4 and core Supabase persistence
+- Scope: Features 1-4, Google OAuth access control and core Supabase persistence
 
 > Work through this list in order. Keep each task small enough for one focused session (about 30 minutes or less); split a task if it grows. For each feature, write and run its tests before implementing its code. Do not mark a task done until its check passes.
 
@@ -20,20 +20,22 @@
 
 - [x] **0.1 Confirm income decisions (R6, R8).** | Files: `specs.md` | Done when: Rs 0 is valid, negative income is rejected, and fractional income-per-person is rounded to the nearest rupee with half values rounded up in the spec.
 - [x] **0.2 Confirm CNIC entry behavior and low-stock thresholds (R9, R14).** | Files: `specs.md` | Done when: full CNIC visibility is limited to the active registration field; R14 is defined as at-or-below, with threshold quantities/scope explicitly pending and dependent tests/implementation blocked.
-- [x] **0.3 Confirm review and distribution decisions (R16, R18, R21).** | Files: `specs.md` | Done when: review outcome, `Asia/Karachi` calendar-month limit, refusal priority and successful-only sequential slip numbering are documented; supervisor authorization remains blocked under task 0.5.
+- [x] **0.3 Confirm review and distribution decisions (R16, R18, R21).** | Files: `specs.md` | Done when: review outcome, `Asia/Karachi` calendar-month limit, refusal priority and successful-only sequential slip numbering are documented.
 - [x] **0.4 Confirm report and quality decisions (R26, project-wide UX/performance).** | Files: `specs.md` | Done when: CSV columns and row coverage are specified; p95 under 1 second is defined for production over 4G from action to visible result, including Next.js/Supabase/rendering; UI acceptance includes mobile/desktop, keyboard access, labels, visible focus, WCAG 2.2 AA contrast and owner review.
-- [ ] **0.5 Confirm Supabase data access and privacy before connecting records.** | Files: `specs.md` | Done when: the project owner confirms who may access the app/data and how access is protected; no real personal data is used without an approved protection model.
+- [x] **0.5 Confirm Supabase data access and privacy before connecting records.** | Files: `specs.md` | Done when: only invited Google accounts may access records, volunteers are the default role, only the project owner manages invitations/roles, supervisor actions are role-protected, and server plus Supabase RLS enforcement is required; use fictional data only during development.
 - [ ] **0.6 Review and approve the root specification.** | Files: `specs.md` | Done when: confirmed answers are recorded, unresolved behavior is clearly blocked, and the document is marked `Checked`.
 - [ ] **0.7 Commit the approved root documents through a docs pull request.** | Files: `specs.md`, `tasks.md` | Done when: both root documents are reviewed and merged into `main` before feature implementation branches are created.
 - [ ] **0.8 Provision the Supabase project.** | Files: Supabase project settings (managed by the project owner) | Done when: the owner has created the intended project on a free plan and selected its region without entering payment details or a credit card.
 - [ ] **0.9 Configure local Supabase environment safely.** | Files: `.env.example`, `.env.local`, `.gitignore` | Done when: only variable names/placeholders are committed, local credentials stay in ignored `.env.local`, and no service-role key is exposed to browser code.
 - [ ] **0.10 Approve and add the Supabase client dependency.** | Files: `package.json`, `package-lock.json` | Done when: the package choice is confirmed, permission to install is given, and the dependency is recorded in both manifests.
-- [ ] **0.11 Write Supabase integrity and access-policy checks before migrations.** | Files: `tests/supabase/` or `supabase/tests/` (new) | Done when: checks cover unique CNICs, non-negative stock, distribution atomicity and the approved access policy; any extra test tooling is approved first.
-- [ ] **0.12 Create the family and stock schema with integrity policies.** | Files: `supabase/migrations/` (new) | Done when: migrations support family records, unique CNICs, the five stock items, non-negative stock and the approved access policy.
+- [ ] **0.11 Write Supabase integrity and access-policy checks before migrations.** | Files: `tests/supabase/` or `supabase/tests/` (new) | Done when: checks cover unique CNICs, non-negative stock, distribution atomicity, invited-account access, volunteer/supervisor/owner permissions and RLS; any extra test tooling is approved first.
+- [ ] **0.12 Create the family, stock, user-role and access-policy schema.** | Files: `supabase/migrations/` (new) | Done when: migrations support family records, unique CNICs, the five stock items, role assignments, non-negative stock and RLS policies matching PA1-PA6.
 - [ ] **0.13 Create the distribution schema and atomic stock operation.** | Files: `supabase/migrations/` (new), `tests/supabase/` or `supabase/tests/` | Done when: distribution records enforce the confirmed monthly limit and a distribution can deduct all required stock and record the ration as one all-or-nothing operation.
-- [ ] **0.14 Add a server-only Supabase data-access layer.** | Files: a new server-only module under `lib/` or `app/` | Done when: server code can load/save project data, the service key cannot enter client bundles, and `lib/ration-desk.ts` remains database-independent.
-- [ ] **0.15 Verify Supabase connectivity with made-up data.** | Files: tests for the data-access layer, `.env.local` | Done when: a local-only smoke check can create, read and clean up made-up test data without exposing credentials or using real personal data.
-- [ ] **0.16 Set up GitHub Actions checks.** | Files: `.github/workflows/tests.yml` (new) | Done when: pull requests run dependency install, `npm test` and `npm run build`, and the workflow is pushed with authorized GitHub permissions.
+- [ ] **0.14 Configure Google OAuth and owner-managed staff invitations.** | Files: Supabase Auth provider settings, approved-user/role management path | Done when: only project-owner-invited Google identities can access the app and new approved accounts default to volunteer.
+- [ ] **0.15 Implement server-side authentication and role checks.** | Files: protected Next.js routes/actions, auth UI/callback, related tests | Done when: PA1-PA6 pass, volunteers cannot self-promote or perform supervisor actions, and only the owner can manage access/roles.
+- [ ] **0.16 Add a server-only Supabase data-access layer.** | Files: a new server-only module under `lib/` or `app/` | Done when: server code can load/save project data, privileged credentials cannot enter client bundles, and `lib/ration-desk.ts` remains database-independent.
+- [ ] **0.17 Verify Supabase connectivity with made-up data.** | Files: tests for the data-access layer, `.env.local` | Done when: a local-only smoke check can create, read and clean up made-up test data without exposing credentials or using real personal data.
+- [ ] **0.18 Set up GitHub Actions checks.** | Files: `.github/workflows/tests.yml` (new) | Done when: pull requests run dependency install, `npm test` and `npm run build`, and the workflow is pushed with authorized GitHub permissions.
 
 ## Step 1: Feature 1 — Families
 
@@ -133,6 +135,5 @@ The assignment expects two client change cards, but their contents are not avail
 
 ## Blocked / not included
 
-- Login and role-based access are not included in the initial four features unless the client changes scope.
 - Tasks that depend on unanswered questions remain blocked until the answer is written in `specs.md`.
 - Do not deploy or populate the app with real family data until the data-access/privacy model is explicitly approved.

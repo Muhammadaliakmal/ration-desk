@@ -19,7 +19,8 @@ Ration Desk is a web app for a welfare desk in Karachi that provides free monthl
 ### Users
 
 - **Volunteer:** registers families, records incoming stock, distributes ration to eligible families and reviews reports.
-- **Supervisor:** checks cases whose eligibility status is `review`. The exact review and approval process is not yet defined.
+- **Supervisor:** checks cases whose eligibility status is `review` and records a final `eligible` or `not eligible` status.
+- **Project owner:** invites or provisions staff accounts and is the only role allowed to assign or change staff roles.
 
 ## 2. Project-wide requirements and decisions
 
@@ -49,6 +50,9 @@ The Supabase decision is a project-specific choice. The assignment describes a d
 - Use made-up names, CNICs and phone numbers in development, tests, screenshots and other project examples. Never use real people's details.
 - Show a full CNIC only in the registration field while the volunteer is actively entering it. After save, mask it everywhere, using the form `42101-*******-1`.
 - Errors and refusals must be clear. When a rule says an operation is refused without changes, no related data may be partially saved or updated.
+- Access to the app and its family records requires an authenticated, invited Google account. Unauthenticated and uninvited users must not access the app's records.
+- New invited staff accounts have the volunteer role. Only the project owner may assign or change a user's role; users cannot grant themselves supervisor or owner privileges.
+- Enforce route and action authorization on the server and enforce record access through Supabase Row Level Security (RLS). Hiding a control in the interface is not authorization.
 
 ## 3. Feature order and scope
 
@@ -60,6 +64,15 @@ Build the features in this order:
 4. **Monthly report:** report families served by month and area, stock used, and eligible families not served; allow CSV download.
 
 The client may change the rules twice during development. Update this specification with each confirmed change before updating tests or implementation.
+
+### Authentication and role acceptance criteria
+
+- **PA1:** Given an unauthenticated user, when a protected app page or data action is requested, then access is denied and no family or stock data is returned.
+- **PA2:** Given a Google-authenticated but uninvited account, when it requests access to the app, then access is denied and no project data is returned.
+- **PA3:** Given an invited Google account, when it signs in, then it receives the volunteer role unless the project owner has assigned a different role.
+- **PA4:** Given a volunteer, when they attempt to assign a role or change a family's final review status, then the server and database refuse the action.
+- **PA5:** Given the project owner, when they invite a staff account or assign a supervisor role, then the change is recorded and the user cannot alter their own role.
+- **PA6:** Given a supervisor, when they record a final eligibility status for a `review` family, then the status change is authorized and can be audited.
 
 ## 4. Feature 1: Families
 
@@ -295,7 +308,7 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 - Editing or deleting family records.
 - SMS or WhatsApp messages.
 - Printing ration slips.
-- Login and role-based access in the initial four features; authentication is an optional later level.
+- Public self-registration or email/password authentication.
 - Any behavior not stated in this specification or confirmed by the client.
 
 ## 9. Open questions and client answers
@@ -306,11 +319,12 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
 | R9 CNIC input | When may the full CNIC appear on screen? | Resolved 2026-12-12: it may be visible only in the active registration field while being entered; mask it after save and everywhere else. |
 | R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Quantities and threshold scope pending client confirmation. Comparison resolved 2026-12-12: at or below the threshold is low. |
-| R16 review | What does the supervisor's review do, and how is its outcome recorded? | Resolved 2026-12-12: supervisor records a final `eligible` or `not eligible` status; no ration is given before the decision. Supervisor authorization in the initial version remains pending. |
+| R16 review | What does the supervisor's review do, and how is its outcome recorded? | Resolved 2026-12-12: supervisor records a final `eligible` or `not eligible` status; no ration is given before the decision. |
 | R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Resolved 2026-12-12: calendar month using `Asia/Karachi`. |
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
 | R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Resolved 2026-12-12: desk-wide sequence `RD-000001`; refused attempts do not consume a number. |
-| R16 authorization | How is a supervisor-only status change authorized while login is out of the initial scope? | Pending project-owner decision; block deployed supervisor status changes until access control is approved. |
+| Authentication | How do staff sign in, who may access the data and who may grant roles? | Resolved 2026-12-12: invited Google accounts only; new accounts are volunteers; only the project owner can invite/provision accounts and assign roles. Enforce access on the server and with Supabase RLS. |
+| R16 authorization | How is a supervisor-only status change authorized? | Resolved 2026-12-12: only an authenticated supervisor may change a review status; the server and Supabase RLS enforce this, and the change is auditable. |
 | R26 CSV | What exact columns, order, and formatting should the CSV contain? | Resolved 2026-12-12: columns are `month`, `section`, `label`, `value`, `unit`, `family_name`, `masked_cnic`; include report total, every area, every item used and each eligible family not served. Non-applicable fields are empty. |
 | Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Resolved 2026-12-12: production over 4G; time from user action/submission until the resulting data or success/error is visible, including browser, Next.js, Supabase and rendering; measure registration, stock addition, distribution and report loading. |
 | UI quality | What visual and accessibility checks define "brilliant and outstanding" for acceptance? | Resolved 2026-12-12: mobile and desktop support, keyboard operation, accessible control labels, visible keyboard focus, WCAG 2.2 AA contrast and project-owner visual review. |
@@ -324,3 +338,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v3 (2026-12-12): Confirmed R9 registration-field CNIC visibility and that R14 stock at or below the threshold is low; threshold quantities remain pending.
 - v4 (2026-12-12): Confirmed supervisor review outcomes, the `Asia/Karachi` calendar month, distribution refusal priority and desk-wide sequential slip numbers.
 - v5 (2026-12-12): Confirmed the report CSV structure, production/4G response-time measurement and UI/accessibility acceptance checks.
+- v6 (2026-12-12): Confirmed invited Google sign-in, volunteer-by-default roles, owner-managed invitations and role changes, and server/RLS authorization for private records and supervisor review.
