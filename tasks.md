@@ -99,19 +99,19 @@
 
 ### Tests first
 
-- [ ] **4.1 Start Feature 4 on `main`.** | Files: current Git branch | Done when: the Distribution commit is on `main` and the CSV layout is confirmed.
-- [ ] **4.2 Write report tests for R22, R23 and R24.** | Files: `tests/04-report.test.ts` (new) | Done when: tests cover month totals, empty months, all five areas including zero counts, and all five stock-usage values.
-- [ ] **4.3 Write not-served and CSV tests for R25 and R26.** | Files: `tests/04-report.test.ts` | Done when: tests cover eligible families not served, exclusion of other statuses, CSV contents and the confirmed column/format decisions.
-- [ ] **4.4 Run tests and confirm report tests fail for the expected reason.** | Files: `tests/04-report.test.ts` | Done when: new tests are red before implementation and test expectations match the checked spec.
+- [x] **4.1 Start Feature 4 on `main`.** | Files: current Git branch | Done when: the Distribution commit is on `main` and the CSV layout is confirmed.
+- [x] **4.2 Write report tests for R22, R23 and R24.** | Files: `tests/04-report.test.ts` (new) | Done when: tests cover month totals, empty months, all five areas including zero counts, and all five stock-usage values.
+- [x] **4.3 Write not-served and CSV tests for R25 and R26.** | Files: `tests/04-report.test.ts` | Done when: tests cover eligible families not served, exclusion of other statuses, CSV contents and the confirmed column/format decisions.
+- [x] **4.4 Run tests and confirm report tests fail for the expected reason.** | Files: `tests/04-report.test.ts` | Done when: new tests are red before implementation and test expectations match the checked spec.
 
 ### Implementation and screen
 
-- [ ] **4.5 Implement monthly report aggregation (R22, R23, R24, R25).** | Files: `lib/ration-desk.ts`, related tests | Done when: totals are limited to the selected month and include every area/item, zero values and the correct eligible not-served families.
-- [ ] **4.6 Implement CSV export (R26).** | Files: report module and related tests | Done when: the CSV uses the confirmed columns/order, downloads for the chosen month and preserves the report's values.
-- [ ] **4.7 Build the monthly report screen.** | Files: `app/report/page.tsx` (new), shared app components/styles as needed | Done when: month selection, totals, all areas/items, masked not-served family details and CSV download are available.
-- [ ] **4.8 Run Report tests and build.** | Files: `tests/04-report.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
-- [ ] **4.9 Check the Report and CSV manually.** | Files: affected `app/` files | Done when: the month report is correct and the downloaded CSV opens in Excel with matching numbers.
-- [ ] **4.10 Commit and push the Report to `main`.** | Files: Report changes | Done when: self-review is complete, required tests/build pass, and one short, precise feature commit is pushed to `main`.
+- [x] **4.5 Implement monthly report aggregation (R22, R23, R24, R25).** | Files: `lib/ration-desk.ts`, related tests | Done when: totals are limited to the selected month and include every area/item, zero values and the correct eligible not-served families.
+- [x] **4.6 Implement CSV export (R26).** | Files: report module and related tests | Done when: the CSV uses the confirmed columns/order, downloads for the chosen month and preserves the report's values.
+- [x] **4.7 Build the monthly report screen.** | Files: `app/report/page.tsx` (new), shared app components/styles as needed | Done when: month selection, totals, all areas/items, masked not-served family details and CSV download are available.
+- [x] **4.8 Run Report tests and build.** | Files: `tests/04-report.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [x] **4.9 Check the Report and CSV manually.** | Files: affected `app/` files | Done when: the month report is correct and the downloaded CSV opens in Excel with matching numbers.
+- [x] **4.10 Commit and push the Report to `main`.** | Files: Report changes | Done when: self-review is complete, required tests/build pass, and one short, precise feature commit is pushed to `main`.
 
 ## Step 5: Verify the feature-first build
 

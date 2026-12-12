@@ -12,6 +12,7 @@ import {
 } from "@/lib/ration-desk";
 import { packageForMembers } from "@/lib/ration-packages";
 import { ITEM_DETAILS } from "@/lib/item-details";
+import { karachiToday } from "@/lib/desk-date";
 import { loadDeskData, saveDeskData } from "@/lib/desk-storage";
 import { DeskShell } from "@/components/desk-shell";
 
@@ -31,18 +32,6 @@ type RationSlip = {
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : "An unexpected browser storage error occurred.";
-}
-
-function karachiToday(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
 export default function DistributionPage() {

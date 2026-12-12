@@ -11,7 +11,7 @@ const NAV_ITEMS: {
   { id: "families", number: "01", label: "Families", href: "/families" },
   { id: "stock", number: "02", label: "Stock", href: "/stock" },
   { id: "distribution", number: "03", label: "Distribution", href: "/distribution" },
-  { id: "report", number: "04", label: "Monthly report" },
+  { id: "report", number: "04", label: "Monthly report", href: "/report" },
 ];
 
 export function DeskShell({

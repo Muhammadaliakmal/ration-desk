@@ -209,6 +209,13 @@ function parseDeskDate(date: string): { day: string; month: string } | undefined
   return { day: `${match[1]}-${match[2]}-${match[3]}`, month: `${match[1]}-${match[2]}` };
 }
 
+/** Accepts "2026-12" and normalizes a full date to its calendar month. */
+function normalizeReportMonth(month: string): string {
+  return typeof month === "string" && /^\d{4}-\d{2}(?:-\d{2})?$/.test(month)
+    ? month.slice(0, 7)
+    : "";
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -353,8 +360,32 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       return { ok: true, slip, package: { ...quantities } };
     },
-    getMonthlyReport() {
-      throw new Error("Monthly reporting is not implemented yet.");
+    getMonthlyReport(month) {
+      const target = normalizeReportMonth(month);
+      const records = snapshot.distributions.filter(
+        (record) => parseDeskDate(record.date)?.month === target,
+      );
+
+      const byArea = Object.fromEntries(AREAS.map((area) => [area, 0])) as Record<Area, number>;
+      const stockUsed: Record<Item, number> = { ...EMPTY_STOCK };
+      const served = new Set<string>();
+
+      for (const record of records) {
+        served.add(record.cnic);
+        const family = snapshot.families.find((savedFamily) => savedFamily.cnic === record.cnic);
+        if (family && AREAS.some((area) => area === family.area)) {
+          byArea[family.area as Area] += 1;
+        }
+        for (const item of ITEMS) {
+          stockUsed[item] += record.package[item];
+        }
+      }
+
+      const notServed = snapshot.families
+        .filter((family) => family.status === "eligible" && !served.has(family.cnic))
+        .map((family) => family.cnic);
+
+      return { familiesServed: records.length, byArea, stockUsed, notServed };
     },
     getData() {
       return {
