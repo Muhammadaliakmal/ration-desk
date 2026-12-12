@@ -53,9 +53,125 @@ export type RationDesk = {
   getData(): DeskData;
 };
 
+type DistributionRecord = {
+  cnic: string;
+  date: string;
+  slip: string;
+  package: Record<Item, number>;
+};
+
+type DeskSnapshot = {
+  version: 1;
+  families: Family[];
+  stock: Record<Item, number>;
+  distributions: DistributionRecord[];
+  nextSlipNumber: number;
+};
+
+const EMPTY_STOCK: Record<Item, number> = {
+  flour: 0,
+  rice: 0,
+  sugar: 0,
+  oil: 0,
+  daal: 0,
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function isStatus(value: unknown): value is Status {
+  return value === "eligible" || value === "review" || value === "not_eligible";
+}
+
+function isFamily(value: unknown): value is Family {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.name === "string" &&
+    value.name.trim() !== "" &&
+    typeof value.cnic === "string" &&
+    /^\d{5}-\d{7}-\d$/.test(value.cnic) &&
+    typeof value.phone === "string" &&
+    /^03\d{9}$/.test(value.phone) &&
+    typeof value.area === "string" &&
+    AREAS.some((area) => area === value.area) &&
+    typeof value.members === "number" &&
+    Number.isInteger(value.members) &&
+    value.members >= 1 &&
+    value.members <= 20 &&
+    typeof value.income === "number" &&
+    Number.isSafeInteger(value.income) &&
+    value.income >= 0 &&
+    isStatus(value.status)
+  );
+}
+
+function isDeskSnapshot(value: unknown): value is DeskSnapshot {
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.families)) {
+    return false;
+  }
+
+  if (!value.families.every(isFamily) || !isRecord(value.stock)) {
+    return false;
+  }
+
+  const stock = value.stock;
+  if (!ITEMS.every((item) => {
+    const quantity = stock[item];
+    return typeof quantity === "number" && Number.isSafeInteger(quantity) && quantity >= 0;
+  })) {
+    return false;
+  }
+
+  if (!Array.isArray(value.distributions)) {
+    return false;
+  }
+
+  return (
+    value.distributions.every((distribution) => {
+      if (
+        !isRecord(distribution) ||
+        typeof distribution.cnic !== "string" ||
+        !/^\d{5}-\d{7}-\d$/.test(distribution.cnic) ||
+        typeof distribution.date !== "string" ||
+        typeof distribution.slip !== "string" ||
+        !isRecord(distribution.package)
+      ) {
+        return false;
+      }
+
+      const packageAmounts = distribution.package;
+      return ITEMS.every((item) => {
+        const quantity = packageAmounts[item];
+        return typeof quantity === "number" && Number.isSafeInteger(quantity) && quantity >= 0;
+      });
+    }) &&
+    typeof value.nextSlipNumber === "number" &&
+    Number.isSafeInteger(value.nextSlipNumber) &&
+    value.nextSlipNumber >= 1
+  );
+}
+
+function createEmptySnapshot(): DeskSnapshot {
+  return {
+    version: 1,
+    families: [],
+    stock: { ...EMPTY_STOCK },
+    distributions: [],
+    nextSlipNumber: 1,
+  };
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const match = /^(\d{5})-\d{7}-(\d)$/.exec(cnic);
+  if (!match) {
+    throw new Error("Cannot mask an invalid CNIC.");
+  }
+
+  return `${match[1]}-*******-${match[2]}`;
 }
 
 /**
@@ -63,5 +179,97 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  let snapshot: DeskSnapshot;
+
+  if (saved === undefined) {
+    snapshot = createEmptySnapshot();
+  } else if (isDeskSnapshot(saved)) {
+    snapshot = {
+      ...saved,
+      families: saved.families.map((family) => ({ ...family })),
+      stock: { ...saved.stock },
+      distributions: saved.distributions.map((distribution) => ({
+        ...distribution,
+        package: { ...distribution.package },
+      })),
+    };
+  } else {
+    throw new Error("Saved ration desk data is invalid or unsupported.");
+  }
+
+  return {
+    registerFamily(input) {
+      if (!input || typeof input !== "object") {
+        return { ok: false, error: "Enter the family's details." };
+      }
+
+      if (typeof input.name !== "string" || input.name.trim() === "") {
+        return { ok: false, error: "Head-of-family name is required." };
+      }
+      if (typeof input.cnic !== "string" || !/^\d{5}-\d{7}-\d$/.test(input.cnic)) {
+        return { ok: false, error: "Enter a CNIC in the format 42101-1234567-1." };
+      }
+      if (typeof input.phone !== "string" || !/^03\d{9}$/.test(input.phone)) {
+        return { ok: false, error: "Enter an 11-digit phone number starting with 03." };
+      }
+      if (typeof input.area !== "string" || !AREAS.some((area) => area === input.area)) {
+        return { ok: false, error: "Choose one of the listed service areas." };
+      }
+      if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+        return { ok: false, error: "Family members must be a whole number from 1 to 20." };
+      }
+      if (!Number.isSafeInteger(input.income) || input.income < 0) {
+        return { ok: false, error: "Monthly income must be a non-negative whole number of rupees." };
+      }
+      if (snapshot.families.some((family) => family.cnic === input.cnic)) {
+        return { ok: false, error: "A family with this CNIC is already registered." };
+      }
+
+      const incomePerPerson = Math.floor(input.income / input.members + 0.5);
+      const status: Status =
+        incomePerPerson <= 8_000
+          ? "eligible"
+          : incomePerPerson <= 12_000
+            ? "review"
+            : "not_eligible";
+
+      snapshot.families.push({
+        ...input,
+        name: input.name.trim(),
+        status,
+      });
+
+      return { ok: true, status };
+    },
+    getFamily(cnic) {
+      const family = snapshot.families.find((savedFamily) => savedFamily.cnic === cnic);
+      return family ? { ...family } : undefined;
+    },
+    addStock() {
+      throw new Error("Stock operations are not implemented yet.");
+    },
+    getStock() {
+      throw new Error("Stock operations are not implemented yet.");
+    },
+    getLowStockItems() {
+      throw new Error("Stock operations are not implemented yet.");
+    },
+    distribute() {
+      throw new Error("Distribution operations are not implemented yet.");
+    },
+    getMonthlyReport() {
+      throw new Error("Monthly reporting is not implemented yet.");
+    },
+    getData() {
+      return {
+        ...snapshot,
+        families: snapshot.families.map((family) => ({ ...family })),
+        stock: { ...snapshot.stock },
+        distributions: snapshot.distributions.map((distribution) => ({
+          ...distribution,
+          package: { ...distribution.package },
+        })),
+      };
+    },
+  };
 }

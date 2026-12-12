@@ -30,6 +30,7 @@ Ration Desk is a web app for a welfare desk in Karachi that provides free monthl
 - Backend: Next.js.
 - Language: TypeScript.
 - Database: Supabase is part of the core project, not a later optional level.
+- Implementation sequence: build and verify Features 1-4 first using localStorage and fictional data. Add Supabase persistence, Google authentication and role enforcement after those features. LocalStorage is temporary and must not be used with real family data or for production.
 - Libraries and UI templates may be used if they support the agreed requirements and do not add unnecessary complexity.
 
 The Supabase decision is a project-specific choice. The assignment describes a database as an optional later level; this specification records the user's decision to make Supabase core.
@@ -339,3 +340,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v4 (2026-12-12): Confirmed supervisor review outcomes, the `Asia/Karachi` calendar month, distribution refusal priority and desk-wide sequential slip numbers.
 - v5 (2026-12-12): Confirmed the report CSV structure, production/4G response-time measurement and UI/accessibility acceptance checks.
 - v6 (2026-12-12): Confirmed invited Google sign-in, volunteer-by-default roles, owner-managed invitations and role changes, and server/RLS authorization for private records and supervisor review.
+- v7 (2026-12-12): Recorded the feature-first implementation sequence using temporary localStorage and fictional data; deferred Supabase/auth until all feature workflows are built and kept supervisor review decisions unavailable until authorization is implemented.
