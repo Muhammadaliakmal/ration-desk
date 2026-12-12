@@ -1,0 +1,308 @@
+# Ration Desk Project Specification
+
+- Status: Draft
+- Source: `CLIENT-BRIEF.md` and the project decisions recorded below
+
+This is the single project specification. Requirements for all four features are kept in this root file; do not create separate feature spec files.
+
+## 1. Project overview
+
+Ration Desk is a web app for a welfare desk in Karachi that provides free monthly ration to families. Volunteers currently rely on a register and WhatsApp, which makes duplicate distributions, stock shortages and monthly reporting difficult. The app will help volunteers register families, manage stock, distribute ration fairly and prepare monthly reports. Supervisors check cases marked for review.
+
+### Project goals
+
+- Prevent a family from receiving ration more than once in the agreed monthly period.
+- Make family eligibility and distribution decisions clear to volunteers.
+- Keep stock quantities accurate and warn about low items.
+- Report the number and location of families served and the ration stock used.
+
+### Users
+
+- **Volunteer:** registers families, records incoming stock, distributes ration to eligible families and reviews reports.
+- **Supervisor:** checks cases whose eligibility status is `review`. The exact review and approval process is not yet defined.
+
+## 2. Project-wide requirements and decisions
+
+### Technology
+
+- Frontend: Next.js.
+- Backend: Next.js.
+- Language: TypeScript.
+- Database: Supabase is part of the core project, not a later optional level.
+- Libraries and UI templates may be used if they support the agreed requirements and do not add unnecessary complexity.
+
+The Supabase decision is a project-specific choice. The assignment describes a database as an optional later level; this specification records the user's decision to make Supabase core.
+
+### User experience and performance
+
+- The interface must support mobile and desktop equally.
+- Common actions have a response-time target of p95 under 1 second.
+- The exact performance measurement conditions, including environment, network and which actions are measured, are pending agreement.
+- The interface should be clear and polished for volunteers working at a busy desk. Specific visual acceptance criteria have not yet been agreed.
+- Each feature screen must provide navigation links to the other feature screens.
+- Project records must persist in the core Supabase database so they are available after a page refresh and across devices.
+
+### Data and privacy
+
+- Use made-up names, CNICs and phone numbers in development, tests, screenshots and other project examples. Never use real people's details.
+- Never display a family's full CNIC on screen. Show the masked form `42101-*******-1`.
+- Errors and refusals must be clear. When a rule says an operation is refused without changes, no related data may be partially saved or updated.
+
+## 3. Feature order and scope
+
+Build the features in this order:
+
+1. **Families:** register a family and decide its eligibility.
+2. **Stock:** record incoming flour, rice, sugar, oil and daal; show stock and low-stock warnings.
+3. **Distribution:** give eligible families their monthly ration and show a ration slip number.
+4. **Monthly report:** report families served by month and area, stock used, and eligible families not served; allow CSV download.
+
+The client may change the rules twice during development. Update this specification with each confirmed change before updating tests or implementation.
+
+## 4. Feature 1: Families
+
+### Goal and user stories
+
+Volunteers need to register families consistently and understand whether each family may receive ration.
+
+- As a volunteer, I want to record a family's details, so that the desk can assess and serve the correct household.
+- As a volunteer, I want to see the family's eligibility status, so that I know whether ration can be distributed or a supervisor must review the case.
+- As a volunteer, I want CNICs masked on screen, so that sensitive identity details are not exposed.
+
+### User-visible behavior
+
+- The registration form collects head-of-family name, CNIC, phone, area, family members and monthly household income.
+- The family list shows the head-of-family name, masked CNIC, area, member count and eligibility status.
+- A successful registration shows the resulting status. A refused registration shows a clear error.
+
+### Rules
+
+- **R1:** A family record requires the name of the head of the family.
+- **R2:** CNIC must follow `42101-1234567-1`: five digits, a dash, seven digits, a dash and one digit.
+- **R3:** Phone must contain 11 digits and start with `03`, for example `03001234567`.
+- **R4:** Area must be one of Naya Nazimabad, Orangi, Korangi, Lyari or Malir.
+- **R5:** Family members must be a whole number from 1 through 20.
+- **R6:** Monthly income is the whole family's income in rupees and must be a whole number. Rs 0 is valid; negative income is invalid.
+- **R7:** A CNIC may be registered only once.
+- **R8:** Determine status using monthly income divided by number of family members:
+  - Up to and including Rs 8,000 per person: `eligible`.
+  - More than Rs 8,000 and up to and including Rs 12,000 per person: `review`; a supervisor must check, and the family receives no ration while under review.
+  - More than Rs 12,000 per person: `not eligible`.
+  - Round income per person to the nearest whole rupee before applying the thresholds. If the result is exactly halfway between rupees, round up.
+- **R9:** Never show the full CNIC on screen; mask it as `42101-*******-1`.
+- **R10:** If registration input is invalid, save nothing and show a clear message.
+
+### Acceptance criteria
+
+- **R1-a:** Given a registration with a head-of-family name, when the family is submitted with otherwise valid details, then the name is recorded.
+- **R1-b:** Given the head-of-family name is missing, when the form is submitted, then registration is refused, nothing is saved and a clear error is shown.
+- **R2-a:** Given CNIC `42101-1234567-1`, when the family is registered, then the CNIC format is accepted.
+- **R2-b:** Given CNIC `4210112345671`, when the family is registered, then it is refused and nothing is saved.
+- **R3-a:** Given phone `03001234567`, when the family is registered, then the phone format is accepted.
+- **R3-b:** Given phone `0300123456` (10 digits), when the family is registered, then it is refused and nothing is saved.
+- **R3-c:** Given phone `04001234567` (11 digits but not starting with `03`), when the family is registered, then it is refused and nothing is saved.
+- **R4-a:** Given area `Orangi`, when the family is registered, then the area is accepted.
+- **R4-b:** Given area `Gulshan`, when the family is registered, then it is refused and nothing is saved.
+- **R5-a:** Given a family with 1 member, when it is registered, then the member count is accepted.
+- **R5-b:** Given a family with 20 members, when it is registered, then the member count is accepted.
+- **R5-c:** Given 0 members, 21 members or 2.5 members, when the family is registered, then it is refused and nothing is saved.
+- **R6-a:** Given a whole-number monthly income of Rs 40,000, when the family is registered, then the income is accepted as the household's monthly income.
+- **R6-b:** Given monthly income of Rs 40,000.50, when the family is registered, then it is refused because income must be a whole number of rupees.
+- **R6-c:** Given monthly income of Rs 0, when the family is registered with otherwise valid details, then the income is accepted.
+- **R6-d:** Given a negative monthly income, when the family is registered, then registration is refused and nothing is saved.
+- **R7-a:** Given a family already registered with CNIC `42101-1234567-1`, when another family with the same CNIC is submitted, then the second registration is refused and no duplicate is saved.
+- **R8-a:** Given 1 family member and monthly income Rs 8,000, when eligibility is calculated, then status is `eligible`.
+- **R8-b:** Given 3 family members and monthly income Rs 24,001 (Rs 8,000.33 per person), when the per-person amount is rounded to the nearest rupee, then status is `eligible`.
+- **R8-c:** Given 1 family member and monthly income Rs 8,001, when eligibility is calculated, then status is `review`.
+- **R8-d:** Given 1 family member and monthly income Rs 12,000, when eligibility is calculated, then status is `review`.
+- **R8-e:** Given 2 family members and monthly income Rs 24,001 (Rs 12,000.50 per person), when the per-person amount is rounded with half values up, then status is `not eligible`.
+- **R8-f:** Given 1 family member and monthly income Rs 12,001, when eligibility is calculated, then status is `not eligible`.
+- **R9-a:** Given a registered family with CNIC `42101-1234567-1`, when the family is shown on screen, then the CNIC appears as `42101-*******-1` and never in full.
+- **R10-a:** Given any invalid registration detail, when the form is submitted, then no part of the family record is saved and a clear error identifies the problem.
+
+### Edge cases
+
+- Try CNICs with missing digits, extra digits, misplaced dashes and spaces.
+- Try phone numbers with the wrong length, a prefix other than `03`, spaces or non-digits.
+- Try member counts at both limits and just outside the limits.
+- Try exact eligibility thresholds and fractional per-person results.
+- Attempt a duplicate CNIC after a successful registration.
+- Verify that validation failure does not create a partial record.
+
+## 5. Feature 2: Stock
+
+### Goal and user stories
+
+Volunteers need an accurate view of ration stock and the standard package quantities before distribution.
+
+- As a volunteer, I want to add incoming stock, so that available quantities stay current.
+- As a volunteer, I want to see all item quantities and units, so that I know what can be distributed.
+- As a volunteer, I want warnings for low items, so that shortages are visible.
+- As a volunteer, I want to see package quantities, so that I know what each family size receives.
+
+### User-visible behavior
+
+- Volunteers can select one of the five items, enter an incoming quantity and submit it.
+- A stock table shows all five current amounts with their units.
+- Low-stock warnings name each item meeting the client-confirmed rule.
+- The Small and Large package contents are visible to volunteers.
+
+### Rules
+
+- **R11:** The five stock items are flour (kg), rice (kg), sugar (kg), oil (litres) and daal (kg). Each starts at 0.
+- **R12:** Volunteers may add stock only in a whole-number quantity greater than 0.
+- **R13:** Package sizes are:
+
+  | Package | Family size | Flour (kg) | Rice (kg) | Sugar (kg) | Oil (litres) | Daal (kg) |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Small | 1-4 members | 10 | 5 | 2 | 2 | 2 |
+  | Large | 5 or more members | 20 | 10 | 4 | 4 | 4 |
+
+- **R14:** Show a warning naming each item that is running low. The threshold and whether equality counts as low are pending client confirmation.
+- **R15:** Stock must never become negative. Distribution must refuse a package when any required item is insufficient, without changing any stock. The no-negative-stock behavior is verified with R19.
+
+### Acceptance criteria
+
+- **R11-a:** Given a new desk, when stock is viewed, then flour, rice, sugar, oil and daal each show 0 with their correct units.
+- **R12-a:** Given rice stock is 0, when 25 kg is added, then the action succeeds and rice stock is 25 kg.
+- **R12-b:** Given rice stock is 25 kg, when 10 kg is added, then rice stock becomes 35 kg.
+- **R12-c:** Given rice stock is 25 kg, when quantity 0 is submitted, then the action is refused and stock remains 25 kg.
+- **R12-d:** Given rice stock is 25 kg, when quantity -5 is submitted, then the action is refused and stock remains 25 kg.
+- **R12-e:** Given rice stock is 25 kg, when quantity 2.5 is submitted, then the action is refused and stock remains 25 kg.
+- **R13-a:** Given a family with 4 members, when its package is selected, then it is Small and contains 10 kg flour, 5 kg rice, 2 kg sugar, 2 litres oil and 2 kg daal.
+- **R13-b:** Given a family with 5 members, when its package is selected, then it is Large and contains 20 kg flour, 10 kg rice, 4 kg sugar, 4 litres oil and 4 kg daal.
+- **R13-c:** Given a family with 1 member, when its package is selected, then it is Small.
+- **R13-d:** Given a family with 20 members, when its package is selected, then it is Large.
+- **R14-a:** Given each item's stock and the client-confirmed low-stock rule, when warnings are checked, then every item meeting that rule is named and no other item is named. Exact threshold examples remain pending.
+- **R15-a:** Given a Large package requires 20 kg flour but only 19 kg flour is available, when distribution is attempted, then it is refused and every stock amount remains unchanged.
+
+### Edge cases
+
+- An unknown stock item must be refused without changing any item.
+- Zero, negative and fractional additions must be refused without changing stock.
+- A successful addition changes only the selected item's quantity.
+- Warnings list each low item once and update when stock changes.
+- Stock sufficiency is checked for all five package items; a shortage in any one item refuses the whole distribution.
+
+## 6. Feature 3: Distribution
+
+### Goal and user stories
+
+Volunteers need to give the correct monthly package only to registered eligible families, prevent repeat collections and provide a slip number for each successful ration distribution.
+
+- As a volunteer, I want to look up a family and distribute its package, so that only the correct family receives ration.
+- As a volunteer, I want clear refusal reasons, so that I know why a distribution did not happen.
+- As a volunteer, I want a slip number after a successful distribution, so that the ration transaction can be referenced.
+
+### User-visible behavior
+
+- The distribution form accepts a CNIC and a date; the date defaults to today.
+- On success, the result shows the slip number, family name, masked CNIC, area, date, package size and all five package amounts.
+- A refusal explains whether the family is not registered, not eligible, already served during the month or stock is insufficient.
+
+### Rules
+
+- **R16:** Only `eligible` families may receive ration. `review` and `not eligible` families are refused with a clear message.
+- **R17:** A CNIC that is not registered is refused.
+- **R18:** A family may receive ration only once in a month. The exact definition of month and timezone are pending client confirmation.
+- **R19:** Use the package for the family's size. If any one item is insufficient, refuse the distribution and change nothing.
+- **R20:** A successful distribution reduces stock by the exact quantities in the family's package.
+- **R21:** Every successful ration distribution receives a slip number. Slip format and behavior for refused attempts are pending client confirmation.
+
+### Acceptance criteria
+
+- **R16-a:** Given a registered eligible family and sufficient stock, when distribution is requested, then the family may receive its package.
+- **R16-b:** Given a registered family with status `review`, when distribution is requested, then it is refused with a clear message and stock is unchanged.
+- **R16-c:** Given a registered family with status `not eligible`, when distribution is requested, then it is refused with a clear message and stock is unchanged.
+- **R17-a:** Given CNIC `42101-9999999-9` is not registered, when distribution is requested for it, then the request is refused with a clear message and stock is unchanged.
+- **R18-a:** Given a family already served during a month, when another distribution is requested for that family within the same agreed month, then it is refused and stock is unchanged.
+- **R18-b:** Given a family served on 2026-12-31 and another request on 2027-01-01, when the month boundary rule is applied, then the result follows the client decision recorded in the open questions.
+- **R19-a:** Given a family requires more flour than is available, when distribution is attempted, then it is refused and all five stock amounts remain unchanged.
+- **R19-b:** Given four package items are sufficiently stocked but one item is short, when distribution is attempted, then it is refused and none of the five stock amounts change.
+- **R20-a:** Given a Small package is distributed successfully, when stock is checked afterwards, then flour decreases by 10 kg, rice by 5 kg, sugar by 2 kg, oil by 2 litres and daal by 2 kg.
+- **R20-b:** Given a Large package is distributed successfully, when stock is checked afterwards, then flour decreases by 20 kg, rice by 10 kg, sugar by 4 kg, oil by 4 litres and daal by 4 kg.
+- **R21-a:** Given a distribution succeeds, when its result is shown, then it includes a slip number.
+- **R21-b:** Given a distribution is refused, when the refusal is shown, then no successful ration slip is issued. Whether a refused attempt reserves a number is pending client confirmation.
+
+### Edge cases
+
+- Try an unregistered CNIC, each non-eligible status, a duplicate same-month request and insufficient stock.
+- Check that a refusal changes neither stock nor the family's served record.
+- Check Small and Large packages and stock that exactly matches the package.
+- Check the last day of one month and the first day of the next after the client defines the month rule.
+- Show the CNIC masked on any distribution confirmation or slip.
+
+## 7. Feature 4: Monthly report
+
+### Goal and user stories
+
+Supervisors and volunteers need a reliable summary of monthly distributions to understand service coverage and stock usage.
+
+- As a supervisor, I want the number of families served in a month, so that I can report the desk's work.
+- As a supervisor, I want counts for every area, so that I can compare service coverage.
+- As a volunteer, I want monthly stock usage and eligible families not served, so that I can understand what remains to be done.
+- As a supervisor, I want to download the report as a CSV, so that I can use the numbers outside the app.
+
+### User-visible behavior
+
+- The report screen lets the user choose a month.
+- It shows the served total, counts for all areas, amounts of all five items used, and the names and masked CNICs of eligible families not served.
+- A Download CSV action exports the selected month's report.
+
+### Rules
+
+- **R22:** Report how many families received ration in the selected month.
+- **R23:** Report the number served in each of the five areas, including areas with zero families served.
+- **R24:** Report the amount of each of the five stock items used in the selected month.
+- **R25:** List eligible families that did not receive ration in the selected month.
+- **R26:** Allow the report to be downloaded as a CSV file that opens in Excel and contains the same report information. Exact columns, ordering and formatting need client confirmation.
+
+### Acceptance criteria
+
+- **R22-a:** Given two successful distributions in 2026-12 and one in 2027-01, when the report for 2026-12 is viewed, then `familiesServed` is 2.
+- **R22-b:** Given no successful distributions in 2026-11, when its report is viewed, then `familiesServed` is 0.
+- **R23-a:** Given families were served in Orangi and Malir during 2026-12, when the report for that month is viewed, then it shows the correct count for all five areas and shows 0 for every unserved area.
+- **R24-a:** Given a Small package was distributed during 2026-12, when that month's report is viewed, then stock used is flour 10 kg, rice 5 kg, sugar 2 kg, oil 2 litres and daal 2 kg.
+- **R24-b:** Given no distributions occurred during a selected month, when stock usage is reported, then all five used amounts are 0.
+- **R25-a:** Given one eligible family was served and another eligible family was not served during 2026-12, when that month's report is viewed, then the unserved eligible family is listed and the served family is not.
+- **R25-b:** Given a family has status `review` or `not eligible` and has not received ration, when the report is viewed, then it is not included in the list of eligible families not served.
+- **R26-a:** Given a monthly report is available, when Download CSV is selected, then a CSV file is downloaded and contains the report information for that month.
+- **R26-b:** Given the downloaded CSV is opened in Excel, when its values are compared with the on-screen report, then the numbers match. Exact column names, ordering and formatting remain pending client confirmation.
+
+### Edge cases
+
+- A month with no distributions still shows all five areas and all five stock items with zero values.
+- Distributions in another month must not affect the selected month's totals.
+- Eligible families with no distribution in the selected month remain in the not-served list.
+- CNICs in any report view must be masked.
+
+## 8. Not included
+
+- Editing or deleting family records.
+- SMS or WhatsApp messages.
+- Printing ration slips.
+- Login and role-based access in the initial four features; authentication is an optional later level.
+- Any behavior not stated in this specification or confirmed by the client.
+
+## 9. Open questions and client answers
+
+| Topic | Question | Status |
+|---|---|---|
+| R6 income | Is monthly income of Rs 0 valid? Are negative amounts always invalid? | Resolved 2026-12-12: Rs 0 is valid; negative income is invalid. |
+| R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
+| R9 CNIC input | Should the CNIC input be masked while the volunteer types, or only after entry and in family lists and other views? | Pending client confirmation. |
+| R14 low stock | What is the threshold for each item? Is it shared or item-specific, and does equality count as low? | Pending client confirmation. |
+| R16 review | What does the supervisor's review do, and how is its outcome recorded? | Pending client confirmation. |
+| R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Pending client confirmation. |
+| R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Pending client confirmation. |
+| R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Pending client confirmation. |
+| R26 CSV | What exact columns, order, and formatting should the CSV contain? | Pending client confirmation. |
+| Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Pending agreement. |
+| UI quality | What visual and accessibility checks define "brilliant and outstanding" for acceptance? | Pending agreement. |
+
+No pending answer should be guessed or presented as a client-approved rule.
+
+## 10. Change log
+
+- v1 (2026-12-12): Consolidated the project overview and all four feature specifications into this root document. Recorded the user's confirmed technology, device, performance and slip-scope decisions; left unresolved client rules open.
+- v2 (2026-12-12): Confirmed R6 zero/negative income handling and R8 fractional per-person rounding.

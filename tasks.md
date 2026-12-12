@@ -1,0 +1,138 @@
+# Tasks: Ration Desk
+
+- Specification: [specs.md](./specs.md)
+- Status: Draft
+- Scope: Features 1-4 and core Supabase persistence
+
+> Work through this list in order. Keep each task small enough for one focused session (about 30 minutes or less); split a task if it grows. For each feature, write and run its tests before implementing its code. Do not mark a task done until its check passes.
+
+## Working rules
+
+- Use a separate feature branch and pull request for each feature. Never commit directly to `main`.
+- Add tests for the acceptance criteria IDs listed in each task. Test names should include those IDs.
+- First run new tests against the unimplemented behavior and confirm they fail for the expected reason. Do not skip, delete or weaken tests to make a task pass.
+- Keep the public function names, inputs and outputs in `lib/ration-desk.ts` unchanged; hidden tests depend on that contract.
+- Keep business rules in `lib/ration-desk.ts` independent of React and database code. Put Supabase access in a separate server-only layer.
+- Ask before installing packages or adding tools. Never commit `.env.local`, credentials, service-role keys or real family data.
+- Use made-up data only. Do not start a task whose behavior depends on an unanswered client question; get the answer and update `specs.md` first.
+
+## Step 0: Decisions and shared setup
+
+- [x] **0.1 Confirm income decisions (R6, R8).** | Files: `specs.md` | Done when: Rs 0 is valid, negative income is rejected, and fractional income-per-person is rounded to the nearest rupee with half values rounded up in the spec.
+- [ ] **0.2 Confirm CNIC entry behavior and low-stock thresholds (R9, R14).** | Files: `specs.md` | Done when: the entry-field masking behavior, per-item thresholds and equality behavior are documented, or affected tests and implementation are marked blocked.
+- [ ] **0.3 Confirm review and distribution decisions (R16, R18, R21).** | Files: `specs.md` | Done when: supervisor review outcome, monthly period/timezone, refusal priority and slip-number behavior are answered or explicitly deferred.
+- [ ] **0.4 Confirm report and quality decisions (R26, project-wide UX/performance).** | Files: `specs.md` | Done when: CSV columns/order and response-time measurement conditions are answered or marked pending; visual quality expectations are made reviewable.
+- [ ] **0.5 Confirm Supabase data access and privacy before connecting records.** | Files: `specs.md` | Done when: the project owner confirms who may access the app/data and how access is protected; no real personal data is used without an approved protection model.
+- [ ] **0.6 Review and approve the root specification.** | Files: `specs.md` | Done when: confirmed answers are recorded, unresolved behavior is clearly blocked, and the document is marked `Checked`.
+- [ ] **0.7 Commit the approved root documents through a docs pull request.** | Files: `specs.md`, `tasks.md` | Done when: both root documents are reviewed and merged into `main` before feature implementation branches are created.
+- [ ] **0.8 Provision the Supabase project.** | Files: Supabase project settings (managed by the project owner) | Done when: the owner has created the intended project on a free plan and selected its region without entering payment details or a credit card.
+- [ ] **0.9 Configure local Supabase environment safely.** | Files: `.env.example`, `.env.local`, `.gitignore` | Done when: only variable names/placeholders are committed, local credentials stay in ignored `.env.local`, and no service-role key is exposed to browser code.
+- [ ] **0.10 Approve and add the Supabase client dependency.** | Files: `package.json`, `package-lock.json` | Done when: the package choice is confirmed, permission to install is given, and the dependency is recorded in both manifests.
+- [ ] **0.11 Write Supabase integrity and access-policy checks before migrations.** | Files: `tests/supabase/` or `supabase/tests/` (new) | Done when: checks cover unique CNICs, non-negative stock, distribution atomicity and the approved access policy; any extra test tooling is approved first.
+- [ ] **0.12 Create the family and stock schema with integrity policies.** | Files: `supabase/migrations/` (new) | Done when: migrations support family records, unique CNICs, the five stock items, non-negative stock and the approved access policy.
+- [ ] **0.13 Create the distribution schema and atomic stock operation.** | Files: `supabase/migrations/` (new), `tests/supabase/` or `supabase/tests/` | Done when: distribution records enforce the confirmed monthly limit and a distribution can deduct all required stock and record the ration as one all-or-nothing operation.
+- [ ] **0.14 Add a server-only Supabase data-access layer.** | Files: a new server-only module under `lib/` or `app/` | Done when: server code can load/save project data, the service key cannot enter client bundles, and `lib/ration-desk.ts` remains database-independent.
+- [ ] **0.15 Verify Supabase connectivity with made-up data.** | Files: tests for the data-access layer, `.env.local` | Done when: a local-only smoke check can create, read and clean up made-up test data without exposing credentials or using real personal data.
+- [ ] **0.16 Set up GitHub Actions checks.** | Files: `.github/workflows/tests.yml` (new) | Done when: pull requests run dependency install, `npm test` and `npm run build`, and the workflow is pushed with authorized GitHub permissions.
+
+## Step 1: Feature 1 — Families
+
+### Branch and tests first
+
+- [ ] **1.1 Create `feature/01-families` from the updated `main`.** | Files: Git branch | Done when: the branch is based on the merged specification and task list.
+- [ ] **1.2 Write family tests for R1, R2, R3 and R4.** | Files: `tests/01-families.test.ts` (new) | Done when: tests cover required name, valid/invalid CNIC format, valid/invalid phone format and allowed/disallowed areas.
+- [ ] **1.3 Write family tests for R5 and R6.** | Files: `tests/01-families.test.ts` | Done when: tests cover member limits 1 and 20, invalid values 0/21/fraction, whole-rupee income and the resolved income boundary behavior.
+- [ ] **1.4 Write family tests for R7 and R8.** | Files: `tests/01-families.test.ts` | Done when: duplicate CNIC is refused and all confirmed eligibility boundaries have tests with their R8 IDs.
+- [ ] **1.5 Write family tests for R9-R10 and persistence, then confirm the red baseline.** | Files: `tests/01-families.test.ts`, Supabase integration tests | Done when: CNIC display masking, no-save-on-invalid behavior and family persistence are tested, and new rule tests fail for the expected unimplemented behavior.
+
+### Implementation and screen
+
+- [ ] **1.6 Implement family input validation for R1, R2, R3 and R4.** | Files: `lib/ration-desk.ts` | Done when: valid required fields pass, invalid name/CNIC/phone/area return clear failures, and nothing invalid is saved.
+- [ ] **1.7 Implement member and income validation for R5 and R6.** | Files: `lib/ration-desk.ts` | Done when: confirmed boundary cases pass and invalid values do not change desk data.
+- [ ] **1.8 Implement duplicate-CNIC refusal and eligibility calculation for R7 and R8.** | Files: `lib/ration-desk.ts` | Done when: duplicate registration is refused and every confirmed income-per-person threshold returns the specified status.
+- [ ] **1.9 Implement CNIC masking and atomic registration failure for R9-R10.** | Files: `lib/ration-desk.ts` | Done when: the mask matches `42101-*******-1` and any failed registration leaves all saved data unchanged.
+- [ ] **1.10 Build the family registration form.** | Files: `app/families/page.tsx` (new), shared app components/styles as needed | Done when: all required fields, area choices, validation errors and registration result are usable.
+- [ ] **1.11 Build the family list and safe CNIC display.** | Files: `app/families/page.tsx`, shared app components/styles as needed | Done when: name, masked CNIC, area, members and status display correctly and the full CNIC is not shown outside the confirmed input behavior.
+- [ ] **1.12 Connect family reads/writes to Supabase.** | Files: server-only data-access layer, family route/action, related tests | Done when: successful families persist and reload; duplicate-CNIC failures remain clear and do not create partial records.
+- [ ] **1.13 Run Families tests and build.** | Files: `tests/01-families.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [ ] **1.14 Check Families manually on mobile and desktop.** | Files: affected `app/` files | Done when: made-up family data can be registered, listed and refreshed with the expected status and safe CNIC display.
+- [ ] **1.15 Open, self-review and merge the Families pull request.** | Files: `feature/01-families` branch | Done when: changed files are reviewed, required CI checks pass and the PR is merged into `main`.
+
+## Step 2: Feature 2 — Stock
+
+### Branch and tests first
+
+- [ ] **2.1 Create `feature/02-stock` from the updated `main`.** | Files: Git branch | Done when: Feature 1 is merged and this branch contains the latest `main`.
+- [ ] **2.2 Write stock tests for R11 and R12.** | Files: `tests/02-stock.test.ts` (new) | Done when: tests cover zero initial stock, units, successful additions, and refusal of zero, negative, fractional and unknown-item additions without changes.
+- [ ] **2.3 Write package tests for R13.** | Files: `tests/02-stock.test.ts` | Done when: tests verify Small and Large contents and the 4-to-5-member boundary.
+- [ ] **2.4 Write low-stock tests for R14 and confirm the red baseline.** | Files: `tests/02-stock.test.ts` | Done when: tests cover each confirmed threshold and equality behavior, and `npm test` shows the new rule tests fail for the expected reason.
+
+### Implementation and screen
+
+- [ ] **2.5 Implement initial stock, safe additions and stock reads (R11, R12).** | Files: `lib/ration-desk.ts` | Done when: all five items start at zero and only valid positive whole-number quantities update the selected item.
+- [ ] **2.6 Implement package selection and exact amounts (R13).** | Files: `lib/ration-desk.ts` | Done when: family sizes 1-4 receive Small and sizes 5+ receive Large with the specified amounts and units.
+- [ ] **2.7 Implement low-stock warnings (R14).** | Files: `lib/ration-desk.ts` | Done when: the result names exactly the items meeting the client-confirmed thresholds and updates as stock changes.
+- [ ] **2.8 Build the stock entry form, inventory table, warnings and package reference.** | Files: `app/stock/page.tsx` (new), shared app components/styles as needed | Done when: volunteers can add stock and see all five quantities, units, warnings and both package definitions.
+- [ ] **2.9 Connect stock reads/writes to Supabase.** | Files: server-only data-access layer, stock route/action, related tests | Done when: valid additions persist, invalid additions change nothing, and stock cannot be stored below zero.
+- [ ] **2.10 Run Stock tests and build.** | Files: `tests/02-stock.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [ ] **2.11 Check Stock manually on mobile and desktop.** | Files: affected `app/` files | Done when: stock can be added with made-up data, the table is correct, and low-stock warnings show/hide according to the agreed rule.
+- [ ] **2.12 Open, self-review and merge the Stock pull request.** | Files: `feature/02-stock` branch | Done when: changed files are reviewed, required CI checks pass and the PR is merged into `main`.
+
+## Step 3: Feature 3 — Distribution
+
+### Branch and tests first
+
+- [ ] **3.1 Create `feature/03-distribution` from the updated `main`.** | Files: Git branch | Done when: Feature 2 is merged and this branch contains the latest `main`.
+- [ ] **3.2 Write eligibility and registration tests for R16 and R17.** | Files: `tests/03-distribution.test.ts` (new) | Done when: eligible, review, not-eligible and unregistered CNIC outcomes are covered with clear refusal assertions.
+- [ ] **3.3 Write monthly-limit tests for R18.** | Files: `tests/03-distribution.test.ts` | Done when: same-period repeat distribution is refused and boundary cases match the confirmed month/timezone rule.
+- [ ] **3.4 Write stock, refusal-atomicity and slip tests for R15, R19, R20 and R21.** | Files: `tests/03-distribution.test.ts` | Done when: tests cover Small/Large packages, exact stock, a shortage in any item, unchanged stock on refusal, slip results and the no-negative-stock invariant.
+- [ ] **3.5 Run tests and confirm the distribution tests fail for the expected reason.** | Files: `tests/03-distribution.test.ts` | Done when: new tests are red before implementation and existing tests remain unchanged.
+
+### Implementation and screen
+
+- [ ] **3.6 Implement distribution eligibility and duplicate-month checks (R16, R17, R18).** | Files: `lib/ration-desk.ts` | Done when: only eligible registered families can proceed and repeat distributions follow the confirmed monthly rule.
+- [ ] **3.7 Implement atomic stock sufficiency checks and deductions (R19-R20, R15).** | Files: `lib/ration-desk.ts`, server-only data-access layer, database migration/function if needed | Done when: distribution checks all five items before changing anything, commits all deductions together on success, and no refusal can partially change stock or mark a family served.
+- [ ] **3.8 Implement slip numbering for successful distributions (R21).** | Files: `lib/ration-desk.ts`, server-only data-access layer | Done when: each successful distribution has a slip number following the confirmed format and refused attempts follow the confirmed rule.
+- [ ] **3.9 Build the distribution form and successful ration slip view.** | Files: `app/distribution/page.tsx` (new), shared app components/styles as needed | Done when: CNIC and date fields work, date defaults to today, success shows required family/package details with masked CNIC, and refusals explain the reason.
+- [ ] **3.10 Run Distribution tests and build.** | Files: `tests/03-distribution.test.ts`, affected app/database files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [ ] **3.11 Check Distribution manually with made-up data.** | Files: affected `app/` files | Done when: the register-stock-distribute flow succeeds, refusals do not change stock, and the slip shows the required information.
+- [ ] **3.12 Open, self-review and merge the Distribution pull request.** | Files: `feature/03-distribution` branch | Done when: changed files are reviewed, required CI checks pass and the PR is merged into `main`.
+
+## Step 4: Feature 4 — Monthly report
+
+### Branch and tests first
+
+- [ ] **4.1 Create `feature/04-report` from the updated `main`.** | Files: Git branch | Done when: Feature 3 is merged and this branch contains the latest `main`.
+- [ ] **4.2 Write report tests for R22, R23 and R24.** | Files: `tests/04-report.test.ts` (new) | Done when: tests cover month totals, empty months, all five areas including zero counts, and all five stock-usage values.
+- [ ] **4.3 Write not-served and CSV tests for R25 and R26.** | Files: `tests/04-report.test.ts` | Done when: tests cover eligible families not served, exclusion of other statuses, CSV contents and the confirmed column/format decisions.
+- [ ] **4.4 Run tests and confirm report tests fail for the expected reason.** | Files: `tests/04-report.test.ts` | Done when: new tests are red before implementation and test expectations match the checked spec.
+
+### Implementation and screen
+
+- [ ] **4.5 Implement monthly report aggregation (R22, R23, R24, R25).** | Files: `lib/ration-desk.ts`, server-only data-access layer | Done when: totals are limited to the selected month and include every area/item, zero values and the correct eligible not-served families.
+- [ ] **4.6 Implement CSV export (R26).** | Files: report module and related tests | Done when: the CSV uses the confirmed columns/order, downloads for the chosen month and preserves the report's values.
+- [ ] **4.7 Build the monthly report screen.** | Files: `app/report/page.tsx` (new), shared app components/styles as needed | Done when: month selection, totals, all areas/items, masked not-served family details and CSV download are available.
+- [ ] **4.8 Run Report tests and build.** | Files: `tests/04-report.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [ ] **4.9 Check the Report and CSV manually.** | Files: affected `app/` files | Done when: the month report is correct and the downloaded CSV opens in Excel with matching numbers.
+- [ ] **4.10 Open, self-review and merge the Report pull request.** | Files: `feature/04-report` branch | Done when: changed files are reviewed, required CI checks pass and the PR is merged into `main`.
+
+## Step 5: Final verification and delivery
+
+- [ ] **5.1 Check navigation, responsive behavior and the agreed UI/accessibility criteria across all feature screens.** | Files: affected `app/` files | Done when: every screen links to the others and the complete workflow meets the agreed mobile, desktop and UI checks.
+- [ ] **5.2 Run the full test suite and production build from `main`.** | Files: project, `specs.md` | Done when: `npm test` and `npm run build` pass on merged `main`, and the root spec is marked `Done`.
+- [ ] **5.3 Run an end-to-end desk workflow with made-up data.** | Files: none unless a defect is found | Done when: register, stock, distribution and report work in sequence, data persists after refresh and across approved devices, and no real personal details are used.
+- [ ] **5.4 Verify deployed configuration and performance after deployment is approved.** | Files: deployment settings | Done when: only approved environment variables are configured, no secrets are committed, and the confirmed p95 target is measured under the agreed conditions.
+- [ ] **5.5 Update the README and submit required project links.** | Files: `README.md` | Done when: repository and live-app details are accurate and the required submission links are ready.
+
+## Deferred client changes
+
+The assignment expects two client change cards, but their contents are not available yet. Do not invent these tasks or implement changes in advance.
+
+- Change Card 1: when it arrives, update `specs.md` first, add acceptance criteria, then create a separate checklist of small tests-first tasks on the named change branch.
+- Change Card 2: when it arrives, follow the same spec-first, tests-first branch and pull-request workflow.
+
+## Blocked / not included
+
+- Login and role-based access are not included in the initial four features unless the client changes scope.
+- Tasks that depend on unanswered questions remain blocked until the answer is written in `specs.md`.
+- Do not deploy or populate the app with real family data until the data-access/privacy model is explicitly approved.
