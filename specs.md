@@ -36,9 +36,11 @@ The Supabase decision is a project-specific choice. The assignment describes a d
 ### User experience and performance
 
 - The interface must support mobile and desktop equally.
-- Common actions have a response-time target of p95 under 1 second.
-- The exact performance measurement conditions, including environment, network and which actions are measured, are pending agreement.
-- The interface should be clear and polished for volunteers working at a busy desk. Specific visual acceptance criteria have not yet been agreed.
+- Common actions have a response-time target of p95 under 1 second, measured in production over 4G.
+- Measure from the user's submission/action until the resulting data or success/error result is visible. Include browser-to-Next.js, Supabase processing and the return/render time.
+- Measure family registration, stock addition, ration distribution and monthly report loading as common actions.
+- Feature screens must be keyboard-operable, controls must have accessible labels, keyboard focus must be visible, and text/background contrast must meet WCAG 2.2 AA.
+- The visual design must be clear and polished for volunteers working at a busy desk and receive project-owner review on mobile and desktop.
 - Each feature screen must provide navigation links to the other feature screens.
 - Project records must persist in the core Supabase database so they are available after a page refresh and across devices.
 
@@ -266,7 +268,7 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 - **R23:** Report the number served in each of the five areas, including areas with zero families served.
 - **R24:** Report the amount of each of the five stock items used in the selected month.
 - **R25:** List eligible families that did not receive ration in the selected month.
-- **R26:** Allow the report to be downloaded as a CSV file that opens in Excel and contains the same report information. Exact columns, ordering and formatting need client confirmation.
+- **R26:** Allow the report to be downloaded as a CSV file that opens in Excel and contains the same report information. Use the columns `month`, `section`, `label`, `value`, `unit`, `family_name` and `masked_cnic`. Include rows for the monthly total, all five areas (including zero counts), all five stock items used, and each eligible family not served. Leave fields that do not apply to a row empty.
 
 ### Acceptance criteria
 
@@ -277,8 +279,9 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 - **R24-b:** Given no distributions occurred during a selected month, when stock usage is reported, then all five used amounts are 0.
 - **R25-a:** Given one eligible family was served and another eligible family was not served during 2026-12, when that month's report is viewed, then the unserved eligible family is listed and the served family is not.
 - **R25-b:** Given a family has status `review` or `not eligible` and has not received ration, when the report is viewed, then it is not included in the list of eligible families not served.
-- **R26-a:** Given a monthly report is available, when Download CSV is selected, then a CSV file is downloaded and contains the report information for that month.
-- **R26-b:** Given the downloaded CSV is opened in Excel, when its values are compared with the on-screen report, then the numbers match. Exact column names, ordering and formatting remain pending client confirmation.
+- **R26-a:** Given a monthly report is available, when Download CSV is selected, then a CSV file with columns `month`, `section`, `label`, `value`, `unit`, `family_name` and `masked_cnic` is downloaded.
+- **R26-b:** Given a report with totals for all five areas and stock items and at least one eligible family not served, when it is exported, then the CSV includes the total row, all five area rows, all five stock-used rows and one not-served row per eligible family.
+- **R26-c:** Given the downloaded CSV is opened in Excel, when its values are compared with the on-screen report, then the numbers match and CNICs remain masked.
 
 ### Edge cases
 
@@ -308,9 +311,9 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
 | R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Resolved 2026-12-12: desk-wide sequence `RD-000001`; refused attempts do not consume a number. |
 | R16 authorization | How is a supervisor-only status change authorized while login is out of the initial scope? | Pending project-owner decision; block deployed supervisor status changes until access control is approved. |
-| R26 CSV | What exact columns, order, and formatting should the CSV contain? | Pending client confirmation. |
-| Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Pending agreement. |
-| UI quality | What visual and accessibility checks define "brilliant and outstanding" for acceptance? | Pending agreement. |
+| R26 CSV | What exact columns, order, and formatting should the CSV contain? | Resolved 2026-12-12: columns are `month`, `section`, `label`, `value`, `unit`, `family_name`, `masked_cnic`; include report total, every area, every item used and each eligible family not served. Non-applicable fields are empty. |
+| Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Resolved 2026-12-12: production over 4G; time from user action/submission until the resulting data or success/error is visible, including browser, Next.js, Supabase and rendering; measure registration, stock addition, distribution and report loading. |
+| UI quality | What visual and accessibility checks define "brilliant and outstanding" for acceptance? | Resolved 2026-12-12: mobile and desktop support, keyboard operation, accessible control labels, visible keyboard focus, WCAG 2.2 AA contrast and project-owner visual review. |
 
 No pending answer should be guessed or presented as a client-approved rule.
 
@@ -320,3 +323,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v2 (2026-12-12): Confirmed R6 zero/negative income handling and R8 fractional per-person rounding.
 - v3 (2026-12-12): Confirmed R9 registration-field CNIC visibility and that R14 stock at or below the threshold is low; threshold quantities remain pending.
 - v4 (2026-12-12): Confirmed supervisor review outcomes, the `Asia/Karachi` calendar month, distribution refusal priority and desk-wide sequential slip numbers.
+- v5 (2026-12-12): Confirmed the report CSV structure, production/4G response-time measurement and UI/accessibility acceptance checks.
