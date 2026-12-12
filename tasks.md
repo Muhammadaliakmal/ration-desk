@@ -19,7 +19,7 @@
 ## Step 0: Decisions and shared setup
 
 - [x] **0.1 Confirm income decisions (R6, R8).** | Files: `specs.md` | Done when: Rs 0 is valid, negative income is rejected, and fractional income-per-person is rounded to the nearest rupee with half values rounded up in the spec.
-- [ ] **0.2 Confirm CNIC entry behavior and low-stock thresholds (R9, R14).** | Files: `specs.md` | Done when: the entry-field masking behavior, per-item thresholds and equality behavior are documented, or affected tests and implementation are marked blocked.
+- [x] **0.2 Confirm CNIC entry behavior and low-stock thresholds (R9, R14).** | Files: `specs.md` | Done when: full CNIC visibility is limited to the active registration field; R14 is defined as at-or-below, with threshold quantities/scope explicitly pending and dependent tests/implementation blocked.
 - [ ] **0.3 Confirm review and distribution decisions (R16, R18, R21).** | Files: `specs.md` | Done when: supervisor review outcome, monthly period/timezone, refusal priority and slip-number behavior are answered or explicitly deferred.
 - [ ] **0.4 Confirm report and quality decisions (R26, project-wide UX/performance).** | Files: `specs.md` | Done when: CSV columns/order and response-time measurement conditions are answered or marked pending; visual quality expectations are made reviewable.
 - [ ] **0.5 Confirm Supabase data access and privacy before connecting records.** | Files: `specs.md` | Done when: the project owner confirms who may access the app/data and how access is protected; no real personal data is used without an approved protection model.

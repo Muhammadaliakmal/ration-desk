@@ -45,7 +45,7 @@ The Supabase decision is a project-specific choice. The assignment describes a d
 ### Data and privacy
 
 - Use made-up names, CNICs and phone numbers in development, tests, screenshots and other project examples. Never use real people's details.
-- Never display a family's full CNIC on screen. Show the masked form `42101-*******-1`.
+- Show a full CNIC only in the registration field while the volunteer is actively entering it. After save, mask it everywhere, using the form `42101-*******-1`.
 - Errors and refusals must be clear. When a rule says an operation is refused without changes, no related data may be partially saved or updated.
 
 ## 3. Feature order and scope
@@ -89,7 +89,7 @@ Volunteers need to register families consistently and understand whether each fa
   - More than Rs 8,000 and up to and including Rs 12,000 per person: `review`; a supervisor must check, and the family receives no ration while under review.
   - More than Rs 12,000 per person: `not eligible`.
   - Round income per person to the nearest whole rupee before applying the thresholds. If the result is exactly halfway between rupees, round up.
-- **R9:** Never show the full CNIC on screen; mask it as `42101-*******-1`.
+- **R9:** The full CNIC may appear only in the active registration field while the volunteer is entering it. After save, mask it everywhere, using `42101-*******-1`.
 - **R10:** If registration input is invalid, save nothing and show a clear message.
 
 ### Acceptance criteria
@@ -117,7 +117,8 @@ Volunteers need to register families consistently and understand whether each fa
 - **R8-d:** Given 1 family member and monthly income Rs 12,000, when eligibility is calculated, then status is `review`.
 - **R8-e:** Given 2 family members and monthly income Rs 24,001 (Rs 12,000.50 per person), when the per-person amount is rounded with half values up, then status is `not eligible`.
 - **R8-f:** Given 1 family member and monthly income Rs 12,001, when eligibility is calculated, then status is `not eligible`.
-- **R9-a:** Given a registered family with CNIC `42101-1234567-1`, when the family is shown on screen, then the CNIC appears as `42101-*******-1` and never in full.
+- **R9-a:** Given the volunteer is actively entering CNIC `42101-1234567-1` in the registration field, when the field is active, then the full CNIC is visible there.
+- **R9-b:** Given a family with CNIC `42101-1234567-1` has been saved, when its information is shown anywhere on screen, then the CNIC appears as `42101-*******-1` and never in full.
 - **R10-a:** Given any invalid registration detail, when the form is submitted, then no part of the family record is saved and a clear error identifies the problem.
 
 ### Edge cases
@@ -158,7 +159,7 @@ Volunteers need an accurate view of ration stock and the standard package quanti
   | Small | 1-4 members | 10 | 5 | 2 | 2 | 2 |
   | Large | 5 or more members | 20 | 10 | 4 | 4 | 4 |
 
-- **R14:** Show a warning naming each item that is running low. The threshold and whether equality counts as low are pending client confirmation.
+- **R14:** Show a warning naming each item whose stock is at or below its low-stock threshold. The threshold quantities and whether thresholds are shared or item-specific are pending client confirmation.
 - **R15:** Stock must never become negative. Distribution must refuse a package when any required item is insufficient, without changing any stock. The no-negative-stock behavior is verified with R19.
 
 ### Acceptance criteria
@@ -173,7 +174,10 @@ Volunteers need an accurate view of ration stock and the standard package quanti
 - **R13-b:** Given a family with 5 members, when its package is selected, then it is Large and contains 20 kg flour, 10 kg rice, 4 kg sugar, 4 litres oil and 4 kg daal.
 - **R13-c:** Given a family with 1 member, when its package is selected, then it is Small.
 - **R13-d:** Given a family with 20 members, when its package is selected, then it is Large.
-- **R14-a:** Given each item's stock and the client-confirmed low-stock rule, when warnings are checked, then every item meeting that rule is named and no other item is named. Exact threshold examples remain pending.
+- **R14-a:** Given an item's client-confirmed threshold is T, when its stock is exactly T, then the item is included in the low-stock warning.
+- **R14-b:** Given an item's client-confirmed threshold is T, when its stock is less than T, then the item is included in the low-stock warning.
+- **R14-c:** Given an item's client-confirmed threshold is T, when its stock is greater than T, then the item is not included in the low-stock warning.
+- **R14-d:** Given multiple item thresholds are configured, when warnings are checked, then every item at or below its own applicable threshold is named once and no other item is named. Exact threshold quantities remain pending.
 - **R15-a:** Given a Large package requires 20 kg flour but only 19 kg flour is available, when distribution is attempted, then it is refused and every stock amount remains unchanged.
 
 ### Edge cases
@@ -290,8 +294,8 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 |---|---|---|
 | R6 income | Is monthly income of Rs 0 valid? Are negative amounts always invalid? | Resolved 2026-12-12: Rs 0 is valid; negative income is invalid. |
 | R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
-| R9 CNIC input | Should the CNIC input be masked while the volunteer types, or only after entry and in family lists and other views? | Pending client confirmation. |
-| R14 low stock | What is the threshold for each item? Is it shared or item-specific, and does equality count as low? | Pending client confirmation. |
+| R9 CNIC input | When may the full CNIC appear on screen? | Resolved 2026-12-12: it may be visible only in the active registration field while being entered; mask it after save and everywhere else. |
+| R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Quantities and threshold scope pending client confirmation. Comparison resolved 2026-12-12: at or below the threshold is low. |
 | R16 review | What does the supervisor's review do, and how is its outcome recorded? | Pending client confirmation. |
 | R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Pending client confirmation. |
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Pending client confirmation. |
@@ -306,3 +310,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 
 - v1 (2026-12-12): Consolidated the project overview and all four feature specifications into this root document. Recorded the user's confirmed technology, device, performance and slip-scope decisions; left unresolved client rules open.
 - v2 (2026-12-12): Confirmed R6 zero/negative income handling and R8 fractional per-person rounding.
+- v3 (2026-12-12): Confirmed R9 registration-field CNIC visibility and that R14 stock at or below the threshold is low; threshold quantities remain pending.
