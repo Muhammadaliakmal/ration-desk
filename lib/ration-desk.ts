@@ -245,14 +245,28 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const family = snapshot.families.find((savedFamily) => savedFamily.cnic === cnic);
       return family ? { ...family } : undefined;
     },
-    addStock() {
-      throw new Error("Stock operations are not implemented yet.");
+    addStock(item, quantity) {
+      const stockItem = ITEMS.find((knownItem) => knownItem === item);
+      if (!stockItem) {
+        return { ok: false, error: "Choose a valid stock item." };
+      }
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Stock quantity must be a positive whole number." };
+      }
+
+      const nextQuantity = snapshot.stock[stockItem] + quantity;
+      if (!Number.isSafeInteger(nextQuantity)) {
+        return { ok: false, error: "This stock quantity exceeds the supported range." };
+      }
+
+      snapshot.stock[stockItem] = nextQuantity;
+      return { ok: true };
     },
     getStock() {
-      throw new Error("Stock operations are not implemented yet.");
+      return { ...snapshot.stock };
     },
     getLowStockItems() {
-      throw new Error("Stock operations are not implemented yet.");
+      throw new Error("R14 low-stock thresholds have not been confirmed.");
     },
     distribute() {
       throw new Error("Distribution operations are not implemented yet.");

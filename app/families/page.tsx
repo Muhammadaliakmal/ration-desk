@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AREAS, createRationDesk, maskCnic, type Family, type FamilyInput, type RationDesk } from "@/lib/ration-desk";
 import { getFamiliesFromDeskData, loadDeskData, saveDeskData } from "@/lib/desk-storage";
+import { DeskShell } from "@/components/desk-shell";
 
 type FamilyForm = {
   name: string;
@@ -103,63 +104,7 @@ export default function FamiliesPage() {
   const ineligibleCount = families.filter((family) => family.status === "not_eligible").length;
 
   return (
-    <div className="desk-layout">
-      <aside className="sidebar" aria-label="Main navigation">
-        <a className="brand" href="/families" aria-label="Ration Desk home">
-          <span className="brand-mark" aria-hidden="true">RD</span>
-          <span className="brand-copy">
-            <strong>Ration Desk</strong>
-            <small>COMMUNITY SUPPORT</small>
-          </span>
-        </a>
-
-        <div className="nav-caption">WORKSPACE</div>
-        <nav className="primary-nav">
-          <a className="nav-item is-active" href="/families" aria-current="page">
-            <span className="nav-number">01</span>
-            <span>Families</span>
-            <span className="nav-current" aria-hidden="true" />
-          </a>
-          <span className="nav-item is-unavailable" aria-disabled="true">
-            <span className="nav-number">02</span>
-            <span>Stock</span>
-            <span className="nav-soon">Soon</span>
-          </span>
-          <span className="nav-item is-unavailable" aria-disabled="true">
-            <span className="nav-number">03</span>
-            <span>Distribution</span>
-            <span className="nav-soon">Soon</span>
-          </span>
-          <span className="nav-item is-unavailable" aria-disabled="true">
-            <span className="nav-number">04</span>
-            <span>Monthly report</span>
-            <span className="nav-soon">Soon</span>
-          </span>
-        </nav>
-
-        <div className="sidebar-note">
-          <span className="note-dot" aria-hidden="true" />
-          <div>
-            <strong>Local preview</strong>
-            <p>Use fictional data only. This preview saves on this device.</p>
-          </div>
-        </div>
-      </aside>
-
-      <main className="workspace">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <span className="breadcrumb-divider">/</span>
-            <strong>Families</strong>
-          </div>
-          <div className="preview-badge">
-            <span className="preview-pulse" aria-hidden="true" />
-            DEVELOPMENT PREVIEW
-          </div>
-        </header>
-
-        <div className="page-content">
+    <DeskShell activeSection="families">
           <section className="page-heading" aria-labelledby="page-title">
             <div>
               <p className="eyebrow">FAMILY SERVICES <span>•</span> REGISTRY</p>
@@ -367,12 +312,6 @@ export default function FamiliesPage() {
             </section>
           </div>
 
-          <footer className="page-footer">
-            <span>Ration Desk <span aria-hidden="true">·</span> Families</span>
-            <span>Fictional data only during local preview</span>
-          </footer>
-        </div>
-      </main>
-    </div>
+    </DeskShell>
   );
 }

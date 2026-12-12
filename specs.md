@@ -319,7 +319,7 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R6 income | Is monthly income of Rs 0 valid? Are negative amounts always invalid? | Resolved 2026-12-12: Rs 0 is valid; negative income is invalid. |
 | R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
 | R9 CNIC input | When may the full CNIC appear on screen? | Resolved 2026-12-12: it may be visible only in the active registration field while being entered; mask it after save and everywhere else. |
-| R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Quantities and threshold scope pending client confirmation. Comparison resolved 2026-12-12: at or below the threshold is low. |
+| R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Client deferred threshold values until later feature work; warning implementation remains blocked. Comparison resolved 2026-12-12: at or below the threshold is low. |
 | R16 review | What does the supervisor's review do, and how is its outcome recorded? | Resolved 2026-12-12: supervisor records a final `eligible` or `not eligible` status; no ration is given before the decision. |
 | R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Resolved 2026-12-12: calendar month using `Asia/Karachi`. |
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
@@ -341,3 +341,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v5 (2026-12-12): Confirmed the report CSV structure, production/4G response-time measurement and UI/accessibility acceptance checks.
 - v6 (2026-12-12): Confirmed invited Google sign-in, volunteer-by-default roles, owner-managed invitations and role changes, and server/RLS authorization for private records and supervisor review.
 - v7 (2026-12-12): Recorded the feature-first implementation sequence using temporary localStorage and fictional data; deferred Supabase/auth until all feature workflows are built and kept supervisor review decisions unavailable until authorization is implemented.
+- v8 (2026-12-12): Recorded the client's decision to defer R14 threshold values; do not invent or implement low-stock warnings until item thresholds are approved.

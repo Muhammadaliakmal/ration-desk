@@ -30,6 +30,17 @@ describe("desk localStorage persistence", () => {
     expect(getFamiliesFromDeskData(restored.getData())[0]?.name).toBe("Amina Ahmed");
   });
 
+  it("restores stock quantities after loading saved desk data", () => {
+    const storage = createMemoryStorage();
+    const desk = createRationDesk();
+    desk.addStock("rice", 25);
+
+    saveDeskData(storage, desk.getData());
+    const restored = createRationDesk(loadDeskData(storage));
+
+    expect(restored.getStock().rice).toBe(25);
+  });
+
   it("reports corrupt saved JSON instead of silently starting with empty data", () => {
     const storage = createMemoryStorage();
     storage.setItem("ration-desk-data", "{");

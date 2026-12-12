@@ -16,6 +16,7 @@
 - Keep business rules in `lib/ration-desk.ts` independent of React and storage code. Use localStorage only in the app layer during Steps 1-5, with fictional data. Step 6 replaces this temporary persistence with a separate server-only Supabase layer.
 - Supabase credentials, schema, auth and role enforcement are deferred until Step 6. Do not use real family data or deploy the temporary localStorage app.
 - Show `review` statuses, but do not expose a status-changing action until server-side authentication and Supabase RLS are implemented in Step 6.
+- R14 threshold values are deferred by the client. Continue confirmed stock work, show that low-stock alerts are pending, and do not invent threshold quantities.
 - Ask before installing packages or adding tools. Never commit `.env.local`, credentials, service-role keys or real family data.
 - Use made-up data only. Do not start a task whose behavior depends on an unanswered client question; get the answer and update `specs.md` first.
 
@@ -58,27 +59,27 @@
 
 ### Tests first
 
-- [ ] **2.1 Start Feature 2 on `main`.** | Files: current Git branch | Done when: the Families commit is on `main` and its stock-threshold question has been answered.
-- [ ] **2.2 Write stock tests for R11 and R12.** | Files: `tests/02-stock.test.ts` (new) | Done when: tests cover zero initial stock, units, successful additions, and refusal of zero, negative, fractional and unknown-item additions without changes.
-- [ ] **2.3 Write package tests for R13.** | Files: `tests/02-stock.test.ts` | Done when: tests verify Small and Large contents and the 4-to-5-member boundary.
-- [ ] **2.4 Write low-stock tests for R14 and confirm the red baseline.** | Files: `tests/02-stock.test.ts` | Done when: tests cover each confirmed threshold and equality behavior, and `npm test` shows the new rule tests fail for the expected reason.
+- [x] **2.1 Start Feature 2 on `main`.** | Files: current Git branch | Done when: the Families commit is on `main` and R14 is explicitly deferred without blocking confirmed stock work.
+- [x] **2.2 Write stock tests for R11 and R12.** | Files: `tests/02-stock.test.ts` (new) | Done when: tests cover zero initial stock, units, successful additions, and refusal of zero, negative, fractional and unknown-item additions without changes.
+- [x] **2.3 Write package tests for R13.** | Files: `tests/02-stock.test.ts` | Done when: tests verify Small and Large contents and the 4-to-5-member boundary.
+- [ ] **2.4 BLOCKED — Write low-stock tests for R14 after thresholds are confirmed.** | Files: `tests/02-stock.test.ts` | Done when: tests cover each approved threshold and equality behavior, and fail for the expected reason before implementation.
 
 ### Implementation and screen
 
-- [ ] **2.5 Implement initial stock, safe additions and stock reads (R11, R12).** | Files: `lib/ration-desk.ts` | Done when: all five items start at zero and only valid positive whole-number quantities update the selected item.
-- [ ] **2.6 Implement package selection and exact amounts (R13).** | Files: `lib/ration-desk.ts` | Done when: family sizes 1-4 receive Small and sizes 5+ receive Large with the specified amounts and units.
-- [ ] **2.7 Implement low-stock warnings (R14).** | Files: `lib/ration-desk.ts` | Done when: the result names exactly the items meeting the client-confirmed thresholds and updates as stock changes.
-- [ ] **2.8 Build the stock entry form, inventory table, warnings and package reference.** | Files: `app/stock/page.tsx` (new), shared app components/styles as needed | Done when: volunteers can add stock and see all five quantities, units, warnings and both package definitions.
-- [ ] **2.9 Persist stock reads/writes in localStorage.** | Files: app-level storage helper, stock screen, related tests | Done when: valid additions persist after refresh in the current browser, invalid additions change nothing, and stock cannot be stored below zero.
-- [ ] **2.10 Run Stock tests and build.** | Files: `tests/02-stock.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
-- [ ] **2.11 Check Stock manually on mobile and desktop.** | Files: affected `app/` files | Done when: stock can be added with made-up data, the table is correct, and low-stock warnings show/hide according to the agreed rule.
-- [ ] **2.12 Commit and push Stock to `main`.** | Files: Stock changes | Done when: self-review is complete, required tests/build pass, and one short, precise feature commit is pushed to `main`.
+- [x] **2.5 Implement initial stock, safe additions and stock reads (R11, R12).** | Files: `lib/ration-desk.ts` | Done when: all five items start at zero and only valid positive whole-number quantities update the selected item.
+- [x] **2.6 Implement package selection and exact amounts (R13).** | Files: `lib/ration-desk.ts` | Done when: family sizes 1-4 receive Small and sizes 5+ receive Large with the specified amounts and units.
+- [ ] **2.7 BLOCKED — Implement low-stock warnings (R14).** | Files: `lib/ration-desk.ts` | Done when: the result names exactly the items meeting the client-confirmed thresholds and updates as stock changes.
+- [x] **2.8 Build the stock entry form, inventory table, threshold-pending notice and package reference.** | Files: `app/stock/page.tsx` (new), shared app components/styles as needed | Done when: volunteers can add stock and see all five quantities, units, both package definitions, and a clear notice that thresholds are pending.
+- [x] **2.9 Persist stock reads/writes in localStorage.** | Files: app-level storage helper, stock screen, related tests | Done when: valid additions persist after refresh in the current browser, invalid additions change nothing, and stock cannot be stored below zero.
+- [x] **2.10 Run Stock tests and build.** | Files: `tests/02-stock.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [x] **2.11 Check Stock manually on mobile and desktop.** | Files: affected `app/` files | Done when: stock can be added with made-up data, the table/package reference is correct, and the R14 pending notice is visible.
+- [x] **2.12 Commit and push confirmed Stock operations to `main`.** | Files: Stock changes | Done when: non-R14 stock behavior, tests and build pass, R14 remains explicitly blocked, and one short, precise feature commit is pushed to `main`.
 
 ## Step 3: Feature 3 — Distribution
 
 ### Tests first
 
-- [ ] **3.1 Start Feature 3 on `main`.** | Files: current Git branch | Done when: the Stock commit is on `main` and all distribution and authorization decisions are settled.
+- [ ] **3.1 Start Feature 3 on `main`.** | Files: current Git branch | Done when: confirmed Stock operations are on `main`; distribution rules are settled; R14 and supervisor authorization remain explicitly deferred.
 - [ ] **3.2 Write eligibility and registration tests for R16 and R17.** | Files: `tests/03-distribution.test.ts` (new) | Done when: eligible, review, not-eligible and unregistered CNIC outcomes are covered with clear refusal assertions.
 - [ ] **3.3 Write monthly-limit tests for R18.** | Files: `tests/03-distribution.test.ts` | Done when: same-period repeat distribution is refused and boundary cases match the confirmed month/timezone rule.
 - [ ] **3.4 Write stock, refusal-atomicity and slip tests for R15, R19, R20 and R21.** | Files: `tests/03-distribution.test.ts` | Done when: tests cover Small/Large packages, exact stock, a shortage in any item, unchanged stock on refusal, slip results and the no-negative-stock invariant.
