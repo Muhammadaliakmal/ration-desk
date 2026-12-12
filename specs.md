@@ -206,27 +206,34 @@ Volunteers need to give the correct monthly package only to registered eligible 
 
 ### Rules
 
-- **R16:** Only `eligible` families may receive ration. `review` and `not eligible` families are refused with a clear message.
+- **R16:** Only `eligible` families may receive ration. `review` and `not eligible` families are refused with a clear message. After a supervisor checks a `review` family, the supervisor records a final `eligible` or `not eligible` status; no ration is given before that decision.
 - **R17:** A CNIC that is not registered is refused.
-- **R18:** A family may receive ration only once in a month. The exact definition of month and timezone are pending client confirmation.
+- **R18:** A family may receive ration only once in each calendar month, using the `Asia/Karachi` timezone.
 - **R19:** Use the package for the family's size. If any one item is insufficient, refuse the distribution and change nothing.
 - **R20:** A successful distribution reduces stock by the exact quantities in the family's package.
-- **R21:** Every successful ration distribution receives a slip number. Slip format and behavior for refused attempts are pending client confirmation.
+- **R21:** Every successful ration distribution receives a desk-wide sequential slip number in the format `RD-000001`. A refused attempt does not consume a slip number.
+- **Distribution refusal priority:** If multiple checks fail, show the first applicable reason in this order: not registered, review/not eligible, already served this calendar month, insufficient stock.
 
 ### Acceptance criteria
 
 - **R16-a:** Given a registered eligible family and sufficient stock, when distribution is requested, then the family may receive its package.
 - **R16-b:** Given a registered family with status `review`, when distribution is requested, then it is refused with a clear message and stock is unchanged.
 - **R16-c:** Given a registered family with status `not eligible`, when distribution is requested, then it is refused with a clear message and stock is unchanged.
+- **R16-d:** Given a family with status `review`, when a supervisor records a final status of `eligible`, then the family becomes eligible for a later distribution request; no ration is distributed by the status change itself.
+- **R16-e:** Given a family with status `review`, when a supervisor records a final status of `not eligible`, then the family remains unable to receive ration.
 - **R17-a:** Given CNIC `42101-9999999-9` is not registered, when distribution is requested for it, then the request is refused with a clear message and stock is unchanged.
+- **R17-b:** Given the requested CNIC is unregistered and stock is insufficient, when distribution is attempted, then the refusal reason is `not registered`.
 - **R18-a:** Given a family already served during a month, when another distribution is requested for that family within the same agreed month, then it is refused and stock is unchanged.
-- **R18-b:** Given a family served on 2026-12-31 and another request on 2027-01-01, when the month boundary rule is applied, then the result follows the client decision recorded in the open questions.
+- **R18-b:** Given a family was served on 2026-12-31 in `Asia/Karachi`, when it requests ration again on 2027-01-01 in `Asia/Karachi`, then it may be served again if all other rules pass.
+- **R18-c:** Given an eligible family already served in the current calendar month and stock is insufficient, when it requests ration again, then the refusal reason is `already served`.
 - **R19-a:** Given a family requires more flour than is available, when distribution is attempted, then it is refused and all five stock amounts remain unchanged.
 - **R19-b:** Given four package items are sufficiently stocked but one item is short, when distribution is attempted, then it is refused and none of the five stock amounts change.
+- **R19-c:** Given an eligible, unserved family has insufficient stock for one or more package items, when distribution is attempted, then the refusal reason is `insufficient stock`.
 - **R20-a:** Given a Small package is distributed successfully, when stock is checked afterwards, then flour decreases by 10 kg, rice by 5 kg, sugar by 2 kg, oil by 2 litres and daal by 2 kg.
 - **R20-b:** Given a Large package is distributed successfully, when stock is checked afterwards, then flour decreases by 20 kg, rice by 10 kg, sugar by 4 kg, oil by 4 litres and daal by 4 kg.
 - **R21-a:** Given a distribution succeeds, when its result is shown, then it includes a slip number.
-- **R21-b:** Given a distribution is refused, when the refusal is shown, then no successful ration slip is issued. Whether a refused attempt reserves a number is pending client confirmation.
+- **R21-b:** Given the first successful distribution at a desk, when its result is shown, then its slip number is `RD-000001`.
+- **R21-c:** Given the next distribution attempt is refused, when another distribution succeeds afterwards, then the successful distribution receives the next sequential number without a gap.
 
 ### Edge cases
 
@@ -296,10 +303,11 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
 | R9 CNIC input | When may the full CNIC appear on screen? | Resolved 2026-12-12: it may be visible only in the active registration field while being entered; mask it after save and everywhere else. |
 | R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Quantities and threshold scope pending client confirmation. Comparison resolved 2026-12-12: at or below the threshold is low. |
-| R16 review | What does the supervisor's review do, and how is its outcome recorded? | Pending client confirmation. |
-| R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Pending client confirmation. |
-| R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Pending client confirmation. |
-| R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Pending client confirmation. |
+| R16 review | What does the supervisor's review do, and how is its outcome recorded? | Resolved 2026-12-12: supervisor records a final `eligible` or `not eligible` status; no ration is given before the decision. Supervisor authorization in the initial version remains pending. |
+| R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Resolved 2026-12-12: calendar month using `Asia/Karachi`. |
+| R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
+| R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Resolved 2026-12-12: desk-wide sequence `RD-000001`; refused attempts do not consume a number. |
+| R16 authorization | How is a supervisor-only status change authorized while login is out of the initial scope? | Pending project-owner decision; block deployed supervisor status changes until access control is approved. |
 | R26 CSV | What exact columns, order, and formatting should the CSV contain? | Pending client confirmation. |
 | Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Pending agreement. |
 | UI quality | What visual and accessibility checks define "brilliant and outstanding" for acceptance? | Pending agreement. |
@@ -311,3 +319,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v1 (2026-12-12): Consolidated the project overview and all four feature specifications into this root document. Recorded the user's confirmed technology, device, performance and slip-scope decisions; left unresolved client rules open.
 - v2 (2026-12-12): Confirmed R6 zero/negative income handling and R8 fractional per-person rounding.
 - v3 (2026-12-12): Confirmed R9 registration-field CNIC visibility and that R14 stock at or below the threshold is low; threshold quantities remain pending.
+- v4 (2026-12-12): Confirmed supervisor review outcomes, the `Asia/Karachi` calendar month, distribution refusal priority and desk-wide sequential slip numbers.
