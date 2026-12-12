@@ -4,15 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createRationDesk, ITEMS, type Item, type RationDesk } from "@/lib/ration-desk";
 import { loadDeskData, saveDeskData } from "@/lib/desk-storage";
 import { PACKAGE_DEFINITIONS } from "@/lib/ration-packages";
+import { ITEM_DETAILS } from "@/lib/item-details";
 import { DeskShell } from "@/components/desk-shell";
-
-const ITEM_DETAILS: Record<Item, { label: string; unit: string }> = {
-  flour: { label: "Flour", unit: "kg" },
-  rice: { label: "Rice", unit: "kg" },
-  sugar: { label: "Sugar", unit: "kg" },
-  oil: { label: "Cooking oil", unit: "L" },
-  daal: { label: "Daal", unit: "kg" },
-};
 
 const EMPTY_STOCK: Record<Item, number> = {
   flour: 0,

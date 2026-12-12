@@ -79,21 +79,21 @@
 
 ### Tests first
 
-- [ ] **3.1 Start Feature 3 on `main`.** | Files: current Git branch | Done when: confirmed Stock operations are on `main`; distribution rules are settled; R14 and supervisor authorization remain explicitly deferred.
-- [ ] **3.2 Write eligibility and registration tests for R16 and R17.** | Files: `tests/03-distribution.test.ts` (new) | Done when: eligible, review, not-eligible and unregistered CNIC outcomes are covered with clear refusal assertions.
-- [ ] **3.3 Write monthly-limit tests for R18.** | Files: `tests/03-distribution.test.ts` | Done when: same-period repeat distribution is refused and boundary cases match the confirmed month/timezone rule.
-- [ ] **3.4 Write stock, refusal-atomicity and slip tests for R15, R19, R20 and R21.** | Files: `tests/03-distribution.test.ts` | Done when: tests cover Small/Large packages, exact stock, a shortage in any item, unchanged stock on refusal, slip results and the no-negative-stock invariant.
-- [ ] **3.5 Run tests and confirm the distribution tests fail for the expected reason.** | Files: `tests/03-distribution.test.ts` | Done when: new tests are red before implementation and existing tests remain unchanged.
+- [x] **3.1 Start Feature 3 on `main`.** | Files: current Git branch | Done when: confirmed Stock operations are on `main`; distribution rules are settled; R14 and supervisor authorization remain explicitly deferred.
+- [x] **3.2 Write eligibility and registration tests for R16 and R17.** | Files: `tests/03-distribution.test.ts` (new) | Done when: eligible, review, not-eligible and unregistered CNIC outcomes are covered with clear refusal assertions.
+- [x] **3.3 Write monthly-limit tests for R18.** | Files: `tests/03-distribution.test.ts` | Done when: same-period repeat distribution is refused and boundary cases match the confirmed month/timezone rule.
+- [x] **3.4 Write stock, refusal-atomicity and slip tests for R15, R19, R20 and R21.** | Files: `tests/03-distribution.test.ts` | Done when: tests cover Small/Large packages, exact stock, a shortage in any item, unchanged stock on refusal, slip results and the no-negative-stock invariant.
+- [x] **3.5 Run tests and confirm the distribution tests fail for the expected reason.** | Files: `tests/03-distribution.test.ts` | Done when: new tests are red before implementation and existing tests remain unchanged.
 
 ### Implementation and screen
 
-- [ ] **3.6 Implement distribution eligibility and duplicate-month checks (R16, R17, R18).** | Files: `lib/ration-desk.ts` | Done when: only eligible registered families can proceed and repeat distributions follow the confirmed monthly rule.
-- [ ] **3.7 Implement atomic stock sufficiency checks and deductions (R19-R20, R15).** | Files: `lib/ration-desk.ts`, related tests | Done when: distribution checks all five items before changing anything, commits all deductions together on success, and no refusal can partially change stock or mark a family served.
-- [ ] **3.8 Implement slip numbering for successful distributions (R21).** | Files: `lib/ration-desk.ts`, related tests | Done when: each successful distribution has a slip number following the confirmed format and refused attempts follow the confirmed rule.
-- [ ] **3.9 Build the distribution form and successful ration slip view.** | Files: `app/distribution/page.tsx` (new), shared app components/styles as needed | Done when: CNIC and date fields work, date defaults to today, success shows required family/package details with masked CNIC, and refusals explain the reason.
-- [ ] **3.10 Run Distribution tests and build.** | Files: `tests/03-distribution.test.ts`, affected app/database files | Done when: focused tests, `npm test` and `npm run build` pass.
-- [ ] **3.11 Check Distribution manually with made-up data.** | Files: affected `app/` files | Done when: the register-stock-distribute flow succeeds, refusals do not change stock, and the slip shows the required information.
-- [ ] **3.12 Commit and push Distribution to `main`.** | Files: Distribution changes | Done when: self-review is complete, required tests/build pass, and one short, precise feature commit is pushed to `main`.
+- [x] **3.6 Implement distribution eligibility and duplicate-month checks (R16, R17, R18).** | Files: `lib/ration-desk.ts` | Done when: only eligible registered families can proceed and repeat distributions follow the confirmed monthly rule.
+- [x] **3.7 Implement atomic stock sufficiency checks and deductions (R19-R20, R15).** | Files: `lib/ration-desk.ts`, related tests | Done when: distribution checks all five items before changing anything, commits all deductions together on success, and no refusal can partially change stock or mark a family served.
+- [x] **3.8 Implement slip numbering for successful distributions (R21).** | Files: `lib/ration-desk.ts`, related tests | Done when: each successful distribution has a slip number following the confirmed format and refused attempts follow the confirmed rule.
+- [x] **3.9 Build the distribution form and successful ration slip view.** | Files: `app/distribution/page.tsx` (new), shared app components/styles as needed | Done when: CNIC and date fields work, date defaults to today, success shows required family/package details with masked CNIC, and refusals explain the reason.
+- [x] **3.10 Run Distribution tests and build.** | Files: `tests/03-distribution.test.ts`, affected app/database files | Done when: focused tests, `npm test` and `npm run build` pass.
+- [x] **3.11 Check Distribution manually with made-up data.** | Files: affected `app/` files | Done when: the register-stock-distribute flow succeeds, refusals do not change stock, and the slip shows the required information.
+- [x] **3.12 Commit and push Distribution to `main`.** | Files: Distribution changes | Done when: self-review is complete, required tests/build pass, and one short, precise feature commit is pushed to `main`.
 
 ## Step 4: Feature 4 — Monthly report
 

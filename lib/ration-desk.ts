@@ -9,6 +9,8 @@
  * - Every function returns a result. It never shows anything on the screen.
  */
 
+import { packageForMembers } from "./ration-packages";
+
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
@@ -175,6 +177,39 @@ export function maskCnic(cnic: string): string {
 }
 
 /**
+ * Dates are Karachi-local calendar dates supplied by the volunteer. The calendar
+ * month therefore comes directly from the date string; UTC construction is used
+ * only to reject dates such as 2026-02-30. A trailing time, if present, is ignored.
+ */
+function parseDeskDate(date: string): { day: string; month: string } | undefined {
+  if (typeof date !== "string") {
+    return undefined;
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/.exec(date);
+  if (!match) {
+    return undefined;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+
+  return { day: `${match[1]}-${match[2]}-${match[3]}`, month: `${match[1]}-${match[2]}` };
+}
+
+/**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
@@ -268,8 +303,55 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getLowStockItems() {
       throw new Error("R14 low-stock thresholds have not been confirmed.");
     },
-    distribute() {
-      throw new Error("Distribution operations are not implemented yet.");
+    distribute(cnic, date) {
+      const family = snapshot.families.find((savedFamily) => savedFamily.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "This CNIC is not registered. Register the family before giving ration." };
+      }
+      if (family.status === "review") {
+        return { ok: false, error: "This family is under review and cannot receive ration until a supervisor decides." };
+      }
+      if (family.status !== "eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+
+      const parsedDate = parseDeskDate(date);
+      if (!parsedDate) {
+        return { ok: false, error: "Enter a valid distribution date in YYYY-MM-DD format." };
+      }
+      if (
+        snapshot.distributions.some(
+          (record) => record.cnic === cnic && parseDeskDate(record.date)?.month === parsedDate.month,
+        )
+      ) {
+        return { ok: false, error: "This family has already received ration this month." };
+      }
+
+      const { quantities } = packageForMembers(family.members);
+      const shortItem = ITEMS.find((item) => snapshot.stock[item] < quantities[item]);
+      if (shortItem) {
+        return {
+          ok: false,
+          error: `Insufficient stock: not enough ${shortItem} for this package. Nothing was changed.`,
+        };
+      }
+
+      const slip = `RD-${String(snapshot.nextSlipNumber).padStart(6, "0")}`;
+      const nextStock = { ...snapshot.stock };
+      for (const item of ITEMS) {
+        nextStock[item] -= quantities[item];
+      }
+
+      snapshot.stock = nextStock;
+      snapshot.distributions.push({
+        cnic,
+        date: parsedDate.day,
+        slip,
+        package: { ...quantities },
+      });
+      snapshot.nextSlipNumber += 1;
+
+      return { ok: true, slip, package: { ...quantities } };
     },
     getMonthlyReport() {
       throw new Error("Monthly reporting is not implemented yet.");
