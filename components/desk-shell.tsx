@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { SignOutButton } from "@clerk/nextjs";
+import { isSecureMode } from "@/lib/clerk/config";
 
 type DeskSection = "families" | "stock" | "distribution" | "report";
 
@@ -65,19 +66,21 @@ export function DeskShell({
         <div className="sidebar-note">
           <span className="note-dot" aria-hidden="true" />
           <div>
-            <strong>{isSupabaseConfigured() ? "Staff workspace" : "Local preview"}</strong>
+            <strong>{isSecureMode() ? "Staff workspace" : "Local preview"}</strong>
             <p>
-              {isSupabaseConfigured()
+              {isSecureMode()
                 ? "Invited accounts only. Use fictional data during development."
                 : "Use fictional data only. This preview saves on this device."}
             </p>
           </div>
         </div>
 
-        {isSupabaseConfigured() && (
-          <form action="/auth/signout" method="post" className="signout-form">
-            <button className="signout-button" type="submit">Sign out</button>
-          </form>
+        {isSecureMode() && (
+          <div className="signout-form">
+            <SignOutButton redirectUrl="/login">
+              <button className="signout-button" type="button">Sign out</button>
+            </SignOutButton>
+          </div>
         )}
       </aside>
 

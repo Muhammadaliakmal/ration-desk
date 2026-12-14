@@ -137,6 +137,17 @@
 - [ ] **6.10 Run authenticated end-to-end and deployment checks.** | Files: project, deployment settings | Done when: register, stock, distribution and report work across approved devices; the agreed production p95 target is measured after deployment is approved; no secrets or real personal details are exposed.
 - [ ] **6.11 Update project documentation and submit required links.** | Files: `README.md` | Done when: repository and live-app details are accurate and required submission links are ready.
 
+## Step 7: Replace Supabase Auth with Clerk
+
+> User decision 2026-12-14: Clerk handles sign-in (Google social connection); Supabase remains the database. Roles stay in `public.staff`, now keyed by Clerk user ID. RLS reads the Clerk ID from `auth.jwt()->>'sub'`.
+
+- [x] **7.1 Record the Clerk decision in `specs.md` and this task list.** | Files: `specs.md`, `tasks.md` | Done when: Clerk is the documented auth provider, Supabase remains the DB, and PA1-PA6 refer to Clerk identities.
+- [x] **7.2 Add the Clerk dependency and environment placeholders.** | Files: `package.json`, `package-lock.json`, `.env.example` | Done when: `@clerk/nextjs` is installed and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are documented without values. (Installed `@clerk/nextjs` 7.15.0.)
+- [x] **7.3 Migrate the Supabase schema to Clerk identities.** | Files: `supabase/migrations/0002_clerk_auth.sql`, `supabase/tests/access_checks.sql`, `tests/06-migration.test.ts` | Done when: `staff` and audit rows use text Clerk IDs, RLS/role helpers use the JWT `sub` claim, and migrated access checks pass locally. (`tests/06-migration.test.ts`: 7/7 pass.)
+- [x] **7.4 Replace the server auth layer with Clerk.** | Files: `proxy.ts`, `app/layout.tsx`, `lib/clerk/config.ts`, `lib/supabase/server.ts`, tests | Done when: Clerk middleware/provider protect routes, Supabase uses the Clerk `supabase` JWT, and `requireStaff()` reads the role from `staff` by Clerk ID (PA1-PA6). (`tests/06-clerk-auth.test.ts`: 7 tests.)
+- [x] **7.5 Replace the sign-in, callback and sign-out flows.** | Files: `app/login/page.tsx`, `app/auth/callback/route.ts`, `app/auth/signout/route.ts`, `lib/client-data.ts` | Done when: clerk sign-in works when configured, uninvited users are refused, sign-out clears the Clerk session, and the localStorage preview still works without keys.
+- [x] **7.6 Run tests/build and document the owner setup.** | Files: tests, `README.md` | Done when: `npm test` and `npm run build` pass; README documents Clerk keys, the `supabase` JWT template, Supabase third-party auth, staff invitations and owner bootstrap. (102 tests pass; production build passes.)
+
 ## Deferred client changes
 
 The assignment expects two client change cards, but their contents are not available yet. Do not invent these tasks or implement changes in advance.

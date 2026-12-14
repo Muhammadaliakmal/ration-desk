@@ -1,48 +1,28 @@
-import { createServerClient } from "@supabase/ssr";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { isSecureMode } from "@/lib/clerk/config";
 
-/** Next.js 16 Proxy (the renamed middleware): refresh sessions and gate routes. */
-export async function proxy(request: NextRequest) {
-  const config = getSupabaseConfig();
-  if (!config) {
+// Login, Clerk callbacks and API routes stay reachable so they can return
+// clear errors. API routes enforce access in their route handlers and RLS.
+const isPublicRoute = createRouteMatcher(["/login(.*)", "/auth(.*)", "/api(.*)"]);
+
+const clerkProxy = clerkMiddleware(
+  async (auth, request) => {
+    if (!isPublicRoute(request)) {
+      await auth.protect();
+    }
+  },
+  { signInUrl: "/login" },
+);
+
+type ClerkEvent = Parameters<typeof clerkProxy>[1];
+
+/** Next.js 16 proxy: Clerk session refresh plus optimistic route protection. */
+export async function proxy(request: NextRequest, event: ClerkEvent) {
+  if (!isSecureMode()) {
     return NextResponse.next();
   }
-
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(config.url, config.key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        for (const { name, value } of cookiesToSet) {
-          request.cookies.set(name, value);
-        }
-        response = NextResponse.next({ request });
-        for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
-        }
-      },
-    },
-  });
-
-  // Optimistic check only: real authorization is enforced in route handlers and RLS.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
-  const isPublic = path === "/login" || path.startsWith("/auth/");
-
-  if (!user && !isPublic) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-  if (user && path === "/login") {
-    return NextResponse.redirect(new URL("/families", request.url));
-  }
-
-  return response;
+  return clerkProxy(request, event);
 }
 
 export const config = {

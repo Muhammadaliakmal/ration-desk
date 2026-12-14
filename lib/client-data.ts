@@ -1,13 +1,14 @@
 "use client";
 
-import { isSupabaseConfigured } from "./supabase/config";
+import { isClerkClientConfigured } from "@/lib/clerk/config";
 import { isRole, type Role } from "./auth/roles";
+import { isSupabaseConfigured } from "./supabase/config";
 import { loadDeskData, saveDeskData } from "./desk-storage";
 import type { DeskData, FamilyInput, Item, Result, Status } from "./ration-desk";
 
 /** Dev preview keeps localStorage; production uses the server-only Supabase layer. */
 export function usesServerData(): boolean {
-  return isSupabaseConfigured();
+  return isClerkClientConfigured() && isSupabaseConfigured();
 }
 
 export function saveLocalDeskData(data: DeskData): void {

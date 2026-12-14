@@ -15,7 +15,7 @@ The desk registers a household, calculates its eligibility from income per perso
 - [x] Distribution: eligible families only, one package per `Asia/Karachi` calendar month, atomic stock deductions and sequential slip numbers.
 - [x] Monthly report: families served, counts for every area, items used, eligible families not served and CSV export.
 - [ ] Low-stock warnings: blocked until the client confirms threshold quantities.
-- [~] Supabase persistence, Google sign-in and role-based access: code is in the repository; live setup and verification are pending (see below).
+- [~] Supabase persistence, Clerk sign-in and role-based access: code is in the repository; live setup and verification are pending (see below).
 - [ ] Client change cards: not received yet.
 
 ## How to run it
@@ -33,24 +33,38 @@ npm test
 npm run build
 ```
 
-## Secure Supabase mode (setup pending)
+## Secure mode: Clerk + Supabase (setup pending)
 
-The repository contains `supabase/migrations/0001_initial_schema.sql` (tables, constraints, RLS policies, role guard and atomic `add_stock`, `distribute_ration` and `set_review_status` functions), `supabase/tests/access_checks.sql`, server-only data access in `lib/desk-data.ts`, protected API routes, Google sign-in pages and a Next.js 16 Proxy for session refresh.
+Clerk handles sign-in (Google social connection) and Supabase remains the database. `lib/supabase/server.ts` passes a Clerk `supabase` JWT to Supabase, so PostgREST and RLS see the Clerk user ID as `request.jwt.claim.sub`. Roles stay in `public.staff`, keyed by Clerk user ID. The repository also contains protected API routes and a Next.js 16 Proxy for session refresh and optimistic route protection.
 
-The migration has been applied to the configured Supabase project and `supabase/tests/access_checks.sql` ran there successfully. Unauthenticated reads return zero rows on all desk tables. Both SQL files are also exercised locally by `npm test` against an embedded Postgres engine.
+Migrations: `0001_initial_schema.sql` creates the tables, constraints, RLS policies and atomic `add_stock`, `distribute_ration` and `set_review_status` functions. `0002_clerk_auth.sql` converts identities from Supabase Auth UUIDs to Clerk user IDs and rewrites the role helpers and policies. Both SQL files and `supabase/tests/access_checks.sql` are exercised locally by `npm test` against an embedded Postgres engine.
 
-To finish secure mode:
+To finish secure mode (all owner actions):
 
-1. (Done) Apply the migration SQL and run `supabase/tests/access_checks.sql`. `node --env-file=.env.local scripts/supabase-live-check.mjs` checks connectivity and RLS without printing credentials.
-2. Enable Google as a Supabase Auth provider and invite staff accounts. New accounts become volunteers; the owner role must be assigned in the `staff` table by the project owner.
-3. (Done) `.env.local` holds the project URL and publishable key and is ignored by Git. The service-role key is optional for the app and must never be sent to the browser.
-4. Restart the app. Without a publishable key it falls back to the localStorage preview.
+1. Apply `0002_clerk_auth.sql` to the Supabase project and run `supabase/tests/access_checks.sql`. `0001` was already applied; unauthenticated reads returned zero rows on all desk tables.
+2. In Clerk: enable the Google social connection and create a JWT template named **`supabase`** with these claims (Clerk variables in `{{ }}`):
 
-Google OAuth client credentials, staff invitations, deployment and submission links still require the owner. The GitHub Actions workflow is committed and pushed.
+   ```json
+   {
+     "aud": "authenticated",
+     "role": "authenticated",
+     "sub": "{{user.id}}",
+     "email": "{{user.primary_email_address}}",
+     "iat": "{{iat}}",
+     "exp": "{{exp}}"
+   }
+   ```
+
+3. In Supabase Dashboard → Authentication → Third-Party Auth, add Clerk using your Clerk Frontend API URL (for example `https://your-slug.clerk.accounts.dev`). Supabase discovers Clerk's JWKS from that domain and validates the JWT from step 2.
+4. Invite staff in Clerk. For each invited Clerk user ID, add a row to `public.staff` (default role `volunteer`). The project owner bootstraps the first `owner` row in the SQL editor; only an owner can change another user's role.
+5. Put the Clerk publishable/secret keys and the Supabase URL/publishable key in `.env.local` (see `.env.example`). The file is ignored by Git. The `NEXT_PUBLIC_` values are inlined at **build** time, so they must be present when the app is built, not only when it starts. The service-role key is not used by the app and must never reach the browser.
+6. Restart the app. Without both Clerk and Supabase keys it falls back to the localStorage preview.
+
+Deployment, live authenticated end-to-end checks, p95 measurement and submission links still require the owner. The GitHub Actions workflow is committed and pushed.
 
 ## Data and privacy
 
-Use made-up names, CNICs and phone numbers only. Until secure mode is enabled, records are stored in **localStorage on the current device**; there is no server, no sign-in and no shared data. Do not use real family details or deploy this preview. Full CNICs are shown only while the registration/lookup field is active and are masked everywhere else.
+Use made-up names, CNICs and phone numbers only. Until secure mode is enabled, records are stored in **localStorage on the current device**; there is no server, no sign-in and no shared data. Do not use real family details or deploy this preview. In secure mode, access requires a Clerk-authenticated account with a row in `public.staff`, and Supabase RLS enforces record access. Full CNICs are shown only while the registration/lookup field is active and are masked everywhere else.
 
 ## Made by
 

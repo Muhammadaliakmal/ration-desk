@@ -1,18 +1,18 @@
--- Ration Desk integrity and access-policy checks.
--- Run in the Supabase SQL editor after applying migrations. Every value below
--- is fictional. The script rolls back its own data at the end.
+-- Ration Desk integrity and access-policy checks with Clerk identities.
+-- Run in the Supabase SQL editor after applying both migrations. Every value
+-- below is fictional. The script rolls back its own data at the end.
 
 begin;
 
--- Two fictional auth users are created only inside this transaction; the
--- rollback at the end removes them. The trigger gives each a volunteer role.
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'volunteer@example.test'),
-  ('00000000-0000-0000-0000-000000000002', 'supervisor@example.test')
+-- Clerk owns the user accounts. Staff rows are provisioned by the project
+-- owner; these two fictional Clerk IDs exist only inside this transaction.
+insert into public.staff (id, role) values
+  ('user_volunteer_test', 'volunteer'),
+  ('user_supervisor_test', 'volunteer')
 on conflict (id) do nothing;
 
--- PA1/PA2: an uninvited identity has no role and cannot read records.
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000009';
+-- PA1/PA2: an uninvited Clerk identity has no role and cannot read records.
+set local request.jwt.claim.sub = 'user_uninvited_test';
 do $$
 begin
   if public.current_role() is not null then
@@ -20,15 +20,13 @@ begin
   end if;
 end $$;
 
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
-insert into public.staff (id, role) values ('00000000-0000-0000-0000-000000000001', 'volunteer')
-on conflict (id) do nothing;
+set local request.jwt.claim.sub = 'user_volunteer_test';
 
--- PA3: new invited accounts default to volunteer.
+-- PA3: invited accounts start as volunteers unless the owner changes them.
 do $$
 declare actual text;
 begin
-  select role into actual from public.staff where id = '00000000-0000-0000-0000-000000000001';
+  select role into actual from public.staff where id = 'user_volunteer_test';
   if actual is distinct from 'volunteer' then
     raise exception 'PA3 failed: expected volunteer, got %', actual;
   end if;
@@ -36,12 +34,12 @@ end $$;
 
 -- R7: a CNIC may be registered only once.
 insert into public.families (cnic, name, phone, area, members, income, status, created_by)
-values ('42101-1234567-1', 'Fictional One', '03001234567', 'Orangi', 4, 24000, 'eligible', auth.uid());
+values ('42101-1234567-1', 'Fictional One', '03001234567', 'Orangi', 4, 24000, 'eligible', public.clerk_user_id());
 do $$
 begin
   begin
     insert into public.families (cnic, name, phone, area, members, income, status, created_by)
-    values ('42101-1234567-1', 'Fictional Duplicate', '03001234567', 'Orangi', 4, 24000, 'eligible', auth.uid());
+    values ('42101-1234567-1', 'Fictional Duplicate', '03001234567', 'Orangi', 4, 24000, 'eligible', public.clerk_user_id());
     raise exception 'R7 failed: duplicate CNIC was accepted';
   exception when unique_violation then
     null;
@@ -97,14 +95,14 @@ end $$;
 do $$
 begin
   begin
-    update public.staff set role = 'owner' where id = '00000000-0000-0000-0000-000000000001';
+    update public.staff set role = 'owner' where id = 'user_volunteer_test';
     raise exception 'PA4 failed: a volunteer promoted themselves';
   exception when others then
     if sqlerrm like 'PA4 failed%' then raise; end if;
   end;
 
   insert into public.families (cnic, name, phone, area, members, income, status, created_by)
-  values ('42101-7654321-9', 'Fictional Review', '03007654321', 'Lyari', 2, 22000, 'review', auth.uid());
+  values ('42101-7654321-9', 'Fictional Review', '03007654321', 'Lyari', 2, 22000, 'review', public.clerk_user_id());
 
   begin
     perform public.set_review_status('42101-7654321-9', 'eligible');
@@ -118,10 +116,10 @@ end $$;
 do $$
 declare decisions bigint;
 begin
-  -- An admin assigns the supervisor role, then the supervisor signs in.
+  -- An admin in the SQL editor assigns the supervisor role, then the supervisor signs in.
   set local request.jwt.claim.sub = '';
-  update public.staff set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000002';
-  set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+  update public.staff set role = 'supervisor' where id = 'user_supervisor_test';
+  set local request.jwt.claim.sub = 'user_supervisor_test';
   perform public.set_review_status('42101-7654321-9', 'eligible');
   select count(*) into decisions from public.review_decisions where cnic = '42101-7654321-9';
   if decisions <> 1 then

@@ -3,23 +3,25 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
 
-const MIGRATION = readFileSync(
-  path.resolve(__dirname, "../supabase/migrations/0001_initial_schema.sql"),
-  "utf8",
-).replace(/create extension if not exists pgcrypto;/g, "");
+function readSql(file: string) {
+  return readFileSync(path.resolve(__dirname, `../supabase/${file}`), "utf8");
+}
 
-const ACCESS_CHECKS = readFileSync(
-  path.resolve(__dirname, "../supabase/tests/access_checks.sql"),
-  "utf8",
+const INITIAL = readSql("migrations/0001_initial_schema.sql").replace(
+  /create extension if not exists pgcrypto;/g,
+  "",
 );
+const CLERK_MIGRATION = readSql("migrations/0002_clerk_auth.sql");
+const ACCESS_CHECKS = readSql("tests/access_checks.sql");
 
-const VOLUNTEER = "00000000-0000-0000-0000-000000000001";
-const SUPERVISOR = "00000000-0000-0000-0000-000000000002";
-const OWNER = "00000000-0000-0000-0000-000000000003";
+const VOLUNTEER = "user_volunteer";
+const SUPERVISOR = "user_supervisor";
+const OWNER = "user_owner";
 
 const SHIMS = `
   create schema if not exists auth;
-  do $$ begin
+  do $$
+  begin
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
   end $$;
   create table if not exists auth.users (id uuid primary key, email text);
@@ -31,17 +33,15 @@ const SHIMS = `
 async function createDatabase() {
   const db = new PGlite();
   await db.exec(SHIMS);
-  await db.exec(MIGRATION);
+  await db.exec(INITIAL);
+  await db.exec(CLERK_MIGRATION);
   // Admin context: no authenticated identity while bootstrapping roles and data.
   await db.exec("set request.jwt.claim.sub = ''");
   await db.exec(`
-    insert into auth.users (id, email) values
-      ('${VOLUNTEER}', 'volunteer@example.test'),
-      ('${SUPERVISOR}', 'supervisor@example.test'),
-      ('${OWNER}', 'owner@example.test');
-    -- The trigger creates all three as volunteers; an admin assigns the roles.
-    update public.staff set role = 'supervisor' where id = '${SUPERVISOR}';
-    update public.staff set role = 'owner' where id = '${OWNER}';
+    insert into public.staff (id, role) values
+      ('${VOLUNTEER}', 'volunteer'),
+      ('${SUPERVISOR}', 'supervisor'),
+      ('${OWNER}', 'owner');
     insert into public.families (cnic, name, phone, area, members, income, status, created_by)
     values
       ('42101-1000001-1', 'Fictional One', '03001111111', 'Orangi', 4, 18000, 'eligible', '${VOLUNTEER}'),
@@ -51,7 +51,7 @@ async function createDatabase() {
   return db;
 }
 
-describe("Supabase migration SQL", () => {
+describe("Supabase migration SQL with Clerk identities", () => {
   it("applies cleanly and enables RLS on every desk table", async () => {
     const db = await createDatabase();
     const { rows } = await db.query<{ table_name: string }>(
@@ -66,15 +66,22 @@ describe("Supabase migration SQL", () => {
     await db.close();
   });
 
+  it("keys staff rows by Clerk ID and resolves roles from the JWT subject", async () => {
+    const db = await createDatabase();
+
+    const { rows } = await db.query<{ id: string; role: string }>("select id, role from public.staff order by role");
+    expect(rows.map((row) => row.id)).toEqual(expect.arrayContaining([VOLUNTEER, SUPERVISOR, OWNER]));
+
+    const role = await db.query<{ role: string }>("select public.current_role() as role");
+    expect(role.rows[0]?.role).toBe("volunteer");
+    await db.close();
+  });
+
   it("runs the documented access-policy checks cleanly", async () => {
     const db = new PGlite();
     await db.exec(SHIMS);
-    await db.exec(MIGRATION);
-    await db.exec(`
-      insert into auth.users (id, email) values
-        ('00000000-0000-0000-0000-000000000001', 'v@example.test'),
-        ('00000000-0000-0000-0000-000000000002', 's@example.test');
-    `);
+    await db.exec(INITIAL);
+    await db.exec(CLERK_MIGRATION);
     await db.exec(ACCESS_CHECKS);
     await db.close();
   });

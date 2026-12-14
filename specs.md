@@ -1,6 +1,6 @@
 # Ration Desk Project Specification
 
-- Status: Done (feature-first build, Steps 1–5; Step 6 Supabase/auth code is written but requires live setup and verification; R14 low-stock thresholds remain deferred)
+- Status: Done for the feature-first build (Steps 1–5). Supabase is the database; Clerk is the authentication provider (Step 7 migration). R14 low-stock thresholds remain deferred.
 - Source: `CLIENT-BRIEF.md` and the project decisions recorded below
 
 This is the single project specification. Requirements for all four features are kept in this root file; do not create separate feature spec files.
@@ -30,7 +30,8 @@ Ration Desk is a web app for a welfare desk in Karachi that provides free monthl
 - Backend: Next.js.
 - Language: TypeScript.
 - Database: Supabase is part of the core project, not a later optional level.
-- Implementation sequence: build and verify Features 1-4 first using localStorage and fictional data. Add Supabase persistence, Google authentication and role enforcement after those features. LocalStorage is temporary and must not be used with real family data or for production.
+- Implementation sequence: build and verify Features 1-4 first using localStorage and fictional data. Add Supabase persistence, authentication and role enforcement after those features. LocalStorage is temporary and must not be used with real family data or for production.
+- Authentication provider: Clerk with its Google social connection. Supabase remains the database and enforces access with RLS. Clerk issues a `supabase` JWT that Supabase validates as a third-party auth provider, so `auth.jwt()->>'sub'` is the Clerk user ID. Supabase Auth itself is not used for staff sign-in.
 - Libraries and UI templates may be used if they support the agreed requirements and do not add unnecessary complexity.
 
 The Supabase decision is a project-specific choice. The assignment describes a database as an optional later level; this specification records the user's decision to make Supabase core.
@@ -51,8 +52,8 @@ The Supabase decision is a project-specific choice. The assignment describes a d
 - Use made-up names, CNICs and phone numbers in development, tests, screenshots and other project examples. Never use real people's details.
 - Show a full CNIC only in the registration field while the volunteer is actively entering it. After save, mask it everywhere, using the form `42101-*******-1`.
 - Errors and refusals must be clear. When a rule says an operation is refused without changes, no related data may be partially saved or updated.
-- Access to the app and its family records requires an authenticated, invited Google account. Unauthenticated and uninvited users must not access the app's records.
-- New invited staff accounts have the volunteer role. Only the project owner may assign or change a user's role; users cannot grant themselves supervisor or owner privileges.
+- Access to the app and its family records requires a Clerk-authenticated account whose Clerk user ID has a row in the Supabase `staff` table. Unauthenticated and uninvited users must not access the app's records.
+- The `staff` table is keyed by Clerk user ID (a text value, for example `user_2abc…`), not a Supabase Auth UUID. New invited staff accounts have the volunteer role. Only the project owner may assign or change a user's role; users cannot grant themselves supervisor or owner privileges. The owner bootstraps the first owner row in the Supabase SQL editor.
 - Enforce route and action authorization on the server and enforce record access through Supabase Row Level Security (RLS). Hiding a control in the interface is not authorization.
 
 ## 3. Feature order and scope
@@ -68,11 +69,13 @@ The client may change the rules twice during development. Update this specificat
 
 ### Authentication and role acceptance criteria
 
+Identity is the Clerk user ID from the Clerk session token, read in Supabase as `auth.jwt()->>'sub'`. Clerk handles sign-in; the Supabase `staff` table holds the role for each Clerk user ID.
+
 - **PA1:** Given an unauthenticated user, when a protected app page or data action is requested, then access is denied and no family or stock data is returned.
-- **PA2:** Given a Google-authenticated but uninvited account, when it requests access to the app, then access is denied and no project data is returned.
-- **PA3:** Given an invited Google account, when it signs in, then it receives the volunteer role unless the project owner has assigned a different role.
+- **PA2:** Given a Clerk-authenticated but uninvited account, when it requests access to the app, then access is denied and no project data is returned.
+- **PA3:** Given an invited Clerk account, when it signs in, then it receives the volunteer role in `public.staff` unless the project owner has assigned a different role.
 - **PA4:** Given a volunteer, when they attempt to assign a role or change a family's final review status, then the server and database refuse the action.
-- **PA5:** Given the project owner, when they invite a staff account or assign a supervisor role, then the change is recorded and the user cannot alter their own role.
+- **PA5:** Given the project owner, when they invite a staff account or assign a supervisor role in `public.staff`, then the change is recorded and the user cannot alter their own role.
 - **PA6:** Given a supervisor, when they record a final eligibility status for a `review` family, then the status change is authorized and can be audited.
 
 ## 4. Feature 1: Families
@@ -324,7 +327,7 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Resolved 2026-12-12: calendar month using `Asia/Karachi`. |
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
 | R21 slip number | What format should slip numbers use, and should a refused attempt consume a number? | Resolved 2026-12-12: desk-wide sequence `RD-000001`; refused attempts do not consume a number. |
-| Authentication | How do staff sign in, who may access the data and who may grant roles? | Resolved 2026-12-12: invited Google accounts only; new accounts are volunteers; only the project owner can invite/provision accounts and assign roles. Enforce access on the server and with Supabase RLS. |
+| Authentication | How do staff sign in, who may access the data and who may grant roles? | Resolved 2026-12-14: Clerk with its Google social connection handles sign-in; Supabase remains the database. Clerk user IDs key the `staff` table; new accounts are volunteers; only the owner assigns roles. Enforce on the server and with Supabase RLS via Clerk JWTs. |
 | R16 authorization | How is a supervisor-only status change authorized? | Resolved 2026-12-12: only an authenticated supervisor may change a review status; the server and Supabase RLS enforce this, and the change is auditable. |
 | R26 CSV | What exact columns, order, and formatting should the CSV contain? | Resolved 2026-12-12: columns are `month`, `section`, `label`, `value`, `unit`, `family_name`, `masked_cnic`; include report total, every area, every item used and each eligible family not served. Non-applicable fields are empty. |
 | Performance | Which environment, network conditions and actions define the p95 under-1-second response target? | Resolved 2026-12-12: production over 4G; time from user action/submission until the resulting data or success/error is visible, including browser, Next.js, Supabase and rendering; measure registration, stock addition, distribution and report loading. |
@@ -346,3 +349,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v10 (2026-12-12): Implemented Step 6 code: Supabase schema and RLS migrations, integrity/policy checks, server-only data access, role enforcement, Google sign-in flow and protected API routes. Live migration application, Google provider setup, credential configuration and verification remain owner actions; R14 thresholds are still pending.
 - v11 (2026-12-12): Verified the migration and access-policy SQL locally with an embedded Postgres engine; fixed a non-immutable generated column, an insert into a generated column and owner-bootstrap authorization. Added server data-layer tests with mocked Supabase clients.
 - v12 (2026-12-12): Applied the migration and ran the fictional-data access checks on the hosted Supabase project. Confirmed PA1/PA2 live: unauthenticated reads return zero rows on all desk tables. CI workflow pushed with workflow-scoped GitHub authorization. Google OAuth provider, staff invitations and deployment remain owner actions.
+- v13 (2026-12-14): Replaced Supabase Auth with Clerk as the sign-in provider. Supabase stays the database; `staff` and audit rows are keyed by Clerk user IDs and RLS reads them from `auth.jwt()->>'sub'`. Supabase third-party auth validates a Clerk `supabase` JWT.

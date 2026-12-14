@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 
+/**
+ * Clerk sessions are cleared by the client-side SignOutButton in the desk
+ * shell. This route remains as a harmless fallback for plain form posts.
+ */
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  if (supabase) {
-    await supabase.auth.signOut();
-  }
   const { origin } = new URL(request.url);
   return NextResponse.redirect(`${origin}/login`, { status: 303 });
 }
