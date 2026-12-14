@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { SignOutButton } from "@clerk/nextjs";
+import { Suspense, type ReactNode } from "react";
+import { SignOutButton, UserButton } from "@clerk/nextjs";
 import { isSecureMode } from "@/lib/clerk/config";
 
 type DeskSection = "families" | "stock" | "distribution" | "report";
@@ -91,9 +91,16 @@ export function DeskShell({
             <span className="breadcrumb-divider">/</span>
             <strong>{activeLabel}</strong>
           </div>
-          <div className="preview-badge">
-            <span className="preview-pulse" aria-hidden="true" />
-            DEVELOPMENT PREVIEW
+          <div className="topbar-actions">
+            <div className="preview-badge">
+              <span className="preview-pulse" aria-hidden="true" />
+              DEVELOPMENT PREVIEW
+            </div>
+            {isSecureMode() && (
+              <Suspense>
+                <UserButton />
+              </Suspense>
+            )}
           </div>
         </header>
         <div className="page-content">{children}</div>

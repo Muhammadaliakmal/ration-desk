@@ -255,6 +255,12 @@ a.nav-item:hover {
   color: #59675d;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .preview-badge {
   display: flex;
   align-items: center;
