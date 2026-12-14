@@ -12,12 +12,10 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Clerk keys may be supplied at runtime; render per request, not at build time.
   await connection();
-  const page = (
+  // Without Clerk keys the app stays usable as the local preview.
+  return (
     <html lang="en">
-      <body>{children}</body>
+      <body>{isSecureMode() ? <ClerkProvider>{children}</ClerkProvider> : children}</body>
     </html>
   );
-
-  // Without Clerk keys the app stays usable as the local preview.
-  return isSecureMode() ? <ClerkProvider>{page}</ClerkProvider> : page;
 }
