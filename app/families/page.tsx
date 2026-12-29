@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AREAS, createRationDesk, maskCnic, type Family, type FamilyInput, type RationDesk } from "@/lib/ration-desk";
-import { getFamiliesFromDeskData, saveDeskData } from "@/lib/desk-storage";
+import { getFamiliesFromDeskData } from "@/lib/desk-storage";
 import {
   loadClientDeskData,
   registerFamilyOnServerClient,
   setReviewStatusOnServerClient,
+  updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
 import { canDecideReview, type Role } from "@/lib/auth/roles";
@@ -116,16 +117,13 @@ export default function FamiliesPage() {
       return;
     }
 
-    const updatedDesk = createRationDesk(desk.getData());
-    const result = updatedDesk.registerFamily(input);
-
-    if (!result.ok) {
-      setFormError(result.error);
-      return;
-    }
-
     try {
-      saveDeskData(window.localStorage, updatedDesk.getData());
+      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.registerFamily(input));
+      if (!result.ok) {
+        setFormError(result.error);
+        return;
+      }
+
       setDesk(updatedDesk);
       setFamilies(getFamiliesFromDeskData(updatedDesk.getData()));
       setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. Saved to this browser.`);

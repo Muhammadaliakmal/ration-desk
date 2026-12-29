@@ -2,8 +2,8 @@
 
 import { createContext, useContext } from "react";
 import { isRole, type Role } from "./auth/roles";
-import { loadDeskData } from "./desk-storage";
-import type { DeskData, FamilyInput, Item, Result, Status } from "./ration-desk";
+import { loadDeskData, saveDeskData } from "./desk-storage";
+import { createRationDesk, type DeskData, type FamilyInput, type Item, type RationDesk, type Result, type Status } from "./ration-desk";
 
 // The server selects the mode once. Public keys alone cannot determine it.
 const DeskMode = createContext<boolean | null>(null);
@@ -30,6 +30,20 @@ export async function loadClientDeskData(secure: boolean): Promise<{ data: DeskD
   }
   const role = "role" in payload && isRole(payload.role) ? payload.role : null;
   return { data: payload.data, role };
+}
+
+// Preview tabs share one snapshot. Read it only after acquiring the write lock
+// so a stale page cannot undo another tab's delivery, registration or slip.
+export async function updateLocalDesk<T extends Result>(change: (desk: RationDesk) => T) {
+  function write() {
+    const storage = window.localStorage;
+    const desk = createRationDesk(loadDeskData(storage));
+    const result = change(desk);
+    if (result.ok) saveDeskData(storage, desk.getData());
+    return { desk, result };
+  }
+
+  return navigator.locks ? navigator.locks.request("ration-desk-data", write) : write();
 }
 
 async function post<T>(path: string, body: object): Promise<T> {

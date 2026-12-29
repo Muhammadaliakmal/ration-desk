@@ -16,9 +16,9 @@ import { karachiToday } from "@/lib/desk-date";
 import {
   distributeOnServerClient,
   loadClientDeskData,
+  updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
-import { saveDeskData } from "@/lib/desk-storage";
 import { DeskShell } from "@/components/desk-shell";
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -116,21 +116,19 @@ export default function DistributionPage() {
       return;
     }
 
-    const updatedDesk = createRationDesk(desk.getData());
-    const result = updatedDesk.distribute(enteredCnic, date);
-    if (!result.ok) {
-      setFormError(result.error);
-      return;
-    }
-
-    const family = updatedDesk.getFamily(enteredCnic);
-    if (!family) {
-      setFormError("The family record could not be found after distribution.");
-      return;
-    }
-
     try {
-      saveDeskData(window.localStorage, updatedDesk.getData());
+      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.distribute(enteredCnic, date));
+      if (!result.ok) {
+        setFormError(result.error);
+        return;
+      }
+
+      const family = updatedDesk.getFamily(enteredCnic);
+      if (!family) {
+        setFormError("The family record could not be found after distribution.");
+        return;
+      }
+
       setDesk(updatedDesk);
       setSlip({
         slip: result.slip,

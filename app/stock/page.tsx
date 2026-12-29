@@ -7,9 +7,9 @@ import { ITEM_DETAILS } from "@/lib/item-details";
 import {
   addStockOnServerClient,
   loadClientDeskData,
+  updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
-import { saveDeskData } from "@/lib/desk-storage";
 import { DeskShell } from "@/components/desk-shell";
 
 const EMPTY_STOCK: Record<Item, number> = {
@@ -90,16 +90,13 @@ export default function StockPage() {
       return;
     }
 
-    const updatedDesk = createRationDesk(desk.getData());
-    const result = updatedDesk.addStock(item, amount);
-
-    if (!result.ok) {
-      setFormError(result.error);
-      return;
-    }
-
     try {
-      saveDeskData(window.localStorage, updatedDesk.getData());
+      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.addStock(item, amount));
+      if (!result.ok) {
+        setFormError(result.error);
+        return;
+      }
+
       setDesk(updatedDesk);
       setStock(updatedDesk.getStock());
       setNotice(
