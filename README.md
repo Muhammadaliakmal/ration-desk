@@ -37,11 +37,11 @@ npm run build
 
 Clerk handles sign-in (Google social connection) and Supabase remains the database. `lib/supabase/server.ts` passes a Clerk `supabase` JWT to Supabase, so PostgREST and RLS see the Clerk user ID through `auth.jwt() ->> 'sub'`. Roles stay in `public.staff`, keyed by Clerk user ID. The repository also contains protected API routes and a Next.js 16 Proxy for session refresh and optimistic route protection.
 
-Migrations: `0001_initial_schema.sql` creates the tables, constraints, RLS policies and atomic `add_stock`, `distribute_ration` and `set_review_status` functions. `0002_clerk_auth.sql` converts identities from Supabase Auth UUIDs to Clerk user IDs and rewrites the role helpers and policies. `0003_staff_reviews.sql` reads the Clerk subject from the JWT, enforces initial family eligibility and records the previous and final review statuses. All migrations and `supabase/tests/access_checks.sql` are exercised locally by `npm test` against an embedded Postgres engine.
+Migrations: `0001_initial_schema.sql` creates the tables, constraints, RLS policies and atomic `add_stock`, `distribute_ration` and `set_review_status` functions. `0002_clerk_auth.sql` converts identities from Supabase Auth UUIDs to Clerk user IDs and rewrites the role helpers and policies. `0003_staff_reviews.sql` reads the Clerk subject from the JWT, enforces initial family eligibility and records the previous and final review statuses. `0004_atomic_slips.sql` keeps slip numbering and the five stock deductions in the same transaction. All migrations and `supabase/tests/access_checks.sql` are exercised locally by `npm test` against an embedded Postgres engine.
 
 To finish secure mode (all owner actions):
 
-1. Apply pending migrations in order through `0003_staff_reviews.sql` and run `supabase/tests/access_checks.sql`. `0001` was already applied; unauthenticated reads returned zero rows on all desk tables.
+1. Apply pending migrations in order through `0004_atomic_slips.sql` and run `supabase/tests/access_checks.sql`. `0001` was already applied; unauthenticated reads returned zero rows on all desk tables.
 2. In Clerk: enable the Google social connection and create a JWT template named **`supabase`** with these claims (Clerk variables in `{{ }}`):
 
    ```json

@@ -61,12 +61,14 @@ end $$;
 do $$
 declare before_stock bigint; after_stock bigint; result jsonb;
 begin
+  -- Establish a shortage even if the desk already has supplies. Rolled back below.
+  update public.stock set quantity = 0 where item = 'flour';
   select quantity into before_stock from public.stock where item = 'flour';
   begin
     perform public.distribute_ration('42101-1234567-1', '2026-12-14');
     raise exception 'R19 failed: distribution succeeded with insufficient stock';
   exception when others then
-    if sqlerrm like 'R19 failed%' then raise; end if;
+    if sqlerrm not like 'Insufficient stock%' then raise; end if;
   end;
   select quantity into after_stock from public.stock where item = 'flour';
   if before_stock is distinct from after_stock then
@@ -87,7 +89,7 @@ begin
     perform public.distribute_ration('42101-1234567-1', '2026-12-20');
     raise exception 'R18 failed: a second distribution in one month succeeded';
   exception when others then
-    if sqlerrm like 'R18 failed%' then raise; end if;
+    if sqlerrm not like '%already received ration%' then raise; end if;
   end;
 end $$;
 

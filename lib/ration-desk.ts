@@ -181,7 +181,7 @@ export function maskCnic(cnic: string): string {
  * month therefore comes directly from the date string; UTC construction is used
  * only to reject dates such as 2026-02-30. A trailing time, if present, is ignored.
  */
-function parseDeskDate(date: string): { day: string; month: string } | undefined {
+export function parseDeskDate(date: string): { day: string; month: string } | undefined {
   if (typeof date !== "string") {
     return undefined;
   }

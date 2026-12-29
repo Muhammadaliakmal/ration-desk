@@ -146,6 +146,12 @@ describe("server-only desk data access", () => {
     expect(state.rpcCalls).toEqual([{ name: "add_stock", args: { p_item: "flour", p_quantity: 25 } }]);
   });
 
+  it("R18 refuses an impossible date before calling the database", async () => {
+    const result = await distributeOnServer("42101-1000001-1", "2026-02-29");
+    expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/valid distribution date/i) });
+    expect(state.rpcCalls).toEqual([]);
+  });
+
   it("refuses an invalid date before calling the distribution function", async () => {
     const result = await distributeOnServer("42101-1000001-1", "04-12-2026");
 

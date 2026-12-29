@@ -13,6 +13,7 @@ const INITIAL = readSql("migrations/0001_initial_schema.sql").replace(
 );
 const CLERK_MIGRATION = readSql("migrations/0002_clerk_auth.sql");
 const STAFF_REVIEWS = readSql("migrations/0003_staff_reviews.sql");
+const ATOMIC_SLIPS = readSql("migrations/0004_atomic_slips.sql");
 const ACCESS_CHECKS = readSql("tests/access_checks.sql");
 
 const VOLUNTEER = "user_volunteer";
@@ -41,6 +42,7 @@ async function createDatabase() {
   await db.exec(INITIAL);
   await db.exec(CLERK_MIGRATION);
   await db.exec(STAFF_REVIEWS);
+  await db.exec(ATOMIC_SLIPS);
   // Admin context: no authenticated identity while bootstrapping roles and data.
   await db.exec("set request.jwt.claims = '{}'");
   await db.exec(`
@@ -89,6 +91,7 @@ describe("Supabase migration SQL with Clerk identities", () => {
     await db.exec(INITIAL);
     await db.exec(CLERK_MIGRATION);
     await db.exec(STAFF_REVIEWS);
+    await db.exec(ATOMIC_SLIPS);
     await db.exec(ACCESS_CHECKS);
     await db.close();
   });
@@ -130,6 +133,32 @@ describe("Supabase migration SQL with Clerk identities", () => {
       db.query("select public.distribute_ration('42101-1000001-1', '2026-12-18')"),
     ).rejects.toThrow(/already received ration/i);
     await db.close();
+  });
+
+  it("R19 refuses a package if a required stock row is missing", async () => {
+    const db = await createDatabase();
+    try {
+      await db.exec("update public.stock set quantity = 100; delete from public.stock where item = 'oil'");
+      await expect(db.query("select public.distribute_ration('42101-1000001-1', '2026-12-04')"))
+        .rejects.toThrow(/Insufficient stock.*oil/i);
+      expect((await db.query("select quantity from public.stock where item = 'flour'")).rows)
+        .toEqual([{ quantity: 100 }]);
+      expect((await db.query("select slip from public.distributions")).rows).toHaveLength(0);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("R21-c reuses the next slip after a rolled-back distribution", async () => {
+    const db = await createDatabase();
+    try {
+      await db.exec("update public.stock set quantity = 100");
+      const issue = "select public.distribute_ration('42101-1000001-1', '2026-12-04') ->> 'slip' as slip";
+      await db.exec(`begin; ${issue}; rollback;`);
+      expect((await db.query(issue)).rows).toEqual([{ slip: "RD-000001" }]);
+    } finally {
+      await db.close();
+    }
   });
 
   it("refuses a package when one item is short and changes nothing", async () => {
