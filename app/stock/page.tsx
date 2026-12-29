@@ -7,9 +7,9 @@ import { ITEM_DETAILS } from "@/lib/item-details";
 import {
   addStockOnServerClient,
   loadClientDeskData,
-  saveLocalDeskData,
-  usesServerData,
+  useSecureMode,
 } from "@/lib/client-data";
+import { saveDeskData } from "@/lib/desk-storage";
 import { DeskShell } from "@/components/desk-shell";
 
 const EMPTY_STOCK: Record<Item, number> = {
@@ -25,6 +25,7 @@ function describeError(error: unknown): string {
 }
 
 export default function StockPage() {
+  const secure = useSecureMode();
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [stock, setStock] = useState<Record<Item, number>>(EMPTY_STOCK);
   const [item, setItem] = useState<Item>("flour");
@@ -38,7 +39,7 @@ export default function StockPage() {
     let active = true;
     (async () => {
       try {
-        const saved = await loadClientDeskData();
+        const { data: saved } = await loadClientDeskData(secure);
         const loadedDesk = createRationDesk(saved);
         if (!active) return;
         setDesk(loadedDesk);
@@ -52,7 +53,7 @@ export default function StockPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [secure]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,16 +70,16 @@ export default function StockPage() {
     }
 
     const amount = Number(quantity);
-    const savedSuffix = usesServerData() ? "Saved securely." : "Saved to this browser.";
+    const savedSuffix = secure ? "Saved securely." : "Saved to this browser.";
 
-    if (usesServerData()) {
+    if (secure) {
       try {
         const result = await addStockOnServerClient(item, amount);
         if (!result.ok) {
           setFormError(result.error);
           return;
         }
-        const refreshed = createRationDesk(await loadClientDeskData());
+        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
         setDesk(refreshed);
         setStock(refreshed.getStock());
         setNotice(`${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. ${savedSuffix}`);
@@ -98,7 +99,7 @@ export default function StockPage() {
     }
 
     try {
-      saveLocalDeskData(updatedDesk.getData());
+      saveDeskData(window.localStorage, updatedDesk.getData());
       setDesk(updatedDesk);
       setStock(updatedDesk.getStock());
       setNotice(
@@ -233,13 +234,15 @@ export default function StockPage() {
               <span>{isLoading ? "Loading stock…" : "Add to inventory"}</span>
               <span className="button-arrow" aria-hidden="true">→</span>
             </button>
-            <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · saved in this browser</p>
+            <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · {secure ? "saved to the shared desk" : "saved in this browser"}</p>
           </form>
 
-          <div className="stock-privacy-note">
-            <strong>Local preview only</strong>
-            <span>Use fictional data. Supabase persistence and staff sign-in are deferred until feature work is complete.</span>
-          </div>
+          {!secure && (
+            <div className="stock-privacy-note">
+              <strong>Local preview only</strong>
+              <span>Use fictional data. Records stay in this browser.</span>
+            </div>
+          )}
         </section>
       </div>
 

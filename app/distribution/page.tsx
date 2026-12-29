@@ -16,9 +16,9 @@ import { karachiToday } from "@/lib/desk-date";
 import {
   distributeOnServerClient,
   loadClientDeskData,
-  saveLocalDeskData,
-  usesServerData,
+  useSecureMode,
 } from "@/lib/client-data";
+import { saveDeskData } from "@/lib/desk-storage";
 import { DeskShell } from "@/components/desk-shell";
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -40,6 +40,7 @@ function describeError(error: unknown): string {
 }
 
 export default function DistributionPage() {
+  const secure = useSecureMode();
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [cnic, setCnic] = useState("");
   const [date, setDate] = useState("");
@@ -52,7 +53,7 @@ export default function DistributionPage() {
     let active = true;
     (async () => {
       try {
-        const loadedDesk = createRationDesk(await loadClientDeskData());
+        const loadedDesk = createRationDesk((await loadClientDeskData(secure)).data);
         if (!active) return;
         setDesk(loadedDesk);
         setDate(karachiToday());
@@ -65,7 +66,7 @@ export default function DistributionPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [secure]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,14 +88,14 @@ export default function DistributionPage() {
       return;
     }
 
-    if (usesServerData()) {
+    if (secure) {
       try {
         const result = await distributeOnServerClient(enteredCnic, date);
         if (!result.ok) {
           setFormError(result.error);
           return;
         }
-        const refreshed = createRationDesk(await loadClientDeskData());
+        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
         const family = refreshed.getFamily(enteredCnic);
         if (!family) {
           setFormError("The family record could not be found after distribution.");
@@ -129,7 +130,7 @@ export default function DistributionPage() {
     }
 
     try {
-      saveLocalDeskData(updatedDesk.getData());
+      saveDeskData(window.localStorage, updatedDesk.getData());
       setDesk(updatedDesk);
       setSlip({
         slip: result.slip,
@@ -217,7 +218,7 @@ export default function DistributionPage() {
               <span>{isLoading ? "Loading desk…" : "Record distribution"}</span>
               <span className="button-arrow" aria-hidden="true">→</span>
             </button>
-            <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · saved in this browser</p>
+            <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · {secure ? "saved to the shared desk" : "saved in this browser"}</p>
           </form>
 
           {lookedUp && (
@@ -232,10 +233,12 @@ export default function DistributionPage() {
             </div>
           )}
 
-          <div className="stock-privacy-note">
-            <strong>Local preview only</strong>
-            <span>Use fictional data. Supervisor review decisions and secure sign-in are deferred until Step 6.</span>
-          </div>
+          {!secure && (
+            <div className="stock-privacy-note">
+              <strong>Local preview only</strong>
+              <span>Use fictional data. Records stay in this browser.</span>
+            </div>
+          )}
         </section>
 
         <section className="panel slip-panel" aria-labelledby="slip-title">
@@ -274,7 +277,7 @@ export default function DistributionPage() {
                   </li>
                 ))}
               </ul>
-              <p className="slip-foot">Stock has been reduced by these amounts and saved in this browser.</p>
+              <p className="slip-foot">Stock has been reduced by these amounts {secure ? "on the shared desk" : "in this browser"}.</p>
             </article>
           ) : (
             <div className="empty-state">

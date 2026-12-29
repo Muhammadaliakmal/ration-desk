@@ -2,14 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AREAS, createRationDesk, maskCnic, type Family, type FamilyInput, type RationDesk } from "@/lib/ration-desk";
-import { getFamiliesFromDeskData } from "@/lib/desk-storage";
+import { getFamiliesFromDeskData, saveDeskData } from "@/lib/desk-storage";
 import {
   loadClientDeskData,
-  loadStaffRole,
   registerFamilyOnServerClient,
-  saveLocalDeskData,
   setReviewStatusOnServerClient,
-  usesServerData,
+  useSecureMode,
 } from "@/lib/client-data";
 import { canDecideReview, type Role } from "@/lib/auth/roles";
 import { DeskShell } from "@/components/desk-shell";
@@ -43,6 +41,7 @@ function describeError(error: unknown): string {
 }
 
 export default function FamiliesPage() {
+  const secure = useSecureMode();
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
   const [form, setForm] = useState<FamilyForm>(EMPTY_FORM);
@@ -57,9 +56,8 @@ export default function FamiliesPage() {
     let active = true;
     (async () => {
       try {
-        const saved = await loadClientDeskData();
+        const { data: saved, role: loadedRole } = await loadClientDeskData(secure);
         const loadedDesk = createRationDesk(saved);
-        const loadedRole = await loadStaffRole();
         if (!active) return;
         setDesk(loadedDesk);
         setFamilies(getFamiliesFromDeskData(loadedDesk.getData()));
@@ -73,7 +71,7 @@ export default function FamiliesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [secure]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,14 +97,14 @@ export default function FamiliesPage() {
       income: Number(form.income),
     };
 
-    if (usesServerData()) {
+    if (secure) {
       try {
         const result = await registerFamilyOnServerClient(input);
         if (!result.ok) {
           setFormError(result.error);
           return;
         }
-        const refreshed = createRationDesk(await loadClientDeskData());
+        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
         setDesk(refreshed);
         setFamilies(getFamiliesFromDeskData(refreshed.getData()));
         setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. Saved securely.`);
@@ -127,7 +125,7 @@ export default function FamiliesPage() {
     }
 
     try {
-      saveLocalDeskData(updatedDesk.getData());
+      saveDeskData(window.localStorage, updatedDesk.getData());
       setDesk(updatedDesk);
       setFamilies(getFamiliesFromDeskData(updatedDesk.getData()));
       setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. Saved to this browser.`);
@@ -147,7 +145,7 @@ export default function FamiliesPage() {
         setFormError(result.error);
         return;
       }
-      const refreshed = createRationDesk(await loadClientDeskData());
+      const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
       setDesk(refreshed);
       setFamilies(getFamiliesFromDeskData(refreshed.getData()));
       setNotice(`Review decision saved: family is now ${STATUS_LABELS[status].toLowerCase()}.`);
@@ -364,7 +362,7 @@ export default function FamiliesPage() {
                               <button className="review-button review-button-reject" type="button" onClick={() => handleReview(family.cnic, "not_eligible")}>Mark not eligible</button>
                             </div>
                           ) : (
-                            <p className="review-note">A supervisor decision will be available after secure sign-in is set up.</p>
+                            <p className="review-note">{secure ? "Awaiting a supervisor decision." : "Review decisions require staff sign-in."}</p>
                           )
                         )}
                       </div>

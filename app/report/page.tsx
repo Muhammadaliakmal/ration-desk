@@ -15,7 +15,7 @@ import { buildReportCsv } from "@/lib/report-csv";
 import { ITEM_DETAILS } from "@/lib/item-details";
 import { karachiMonth } from "@/lib/desk-date";
 import { getFamiliesFromDeskData } from "@/lib/desk-storage";
-import { loadClientDeskData, usesServerData } from "@/lib/client-data";
+import { loadClientDeskData, useSecureMode } from "@/lib/client-data";
 import { DeskShell } from "@/components/desk-shell";
 
 function describeError(error: unknown): string {
@@ -23,6 +23,7 @@ function describeError(error: unknown): string {
 }
 
 export default function ReportPage() {
+  const secure = useSecureMode();
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
   const [month, setMonth] = useState("");
@@ -34,7 +35,7 @@ export default function ReportPage() {
     let active = true;
     (async () => {
       try {
-        const saved = await loadClientDeskData();
+        const { data: saved } = await loadClientDeskData(secure);
         const loadedDesk = createRationDesk(saved);
         if (!active) return;
         setDesk(loadedDesk);
@@ -49,10 +50,10 @@ export default function ReportPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [secure]);
 
   useEffect(() => {
-    if (!usesServerData() || month === "") {
+    if (!secure || month === "") {
       return;
     }
     let active = true;
@@ -73,9 +74,9 @@ export default function ReportPage() {
     return () => {
       active = false;
     };
-  }, [month]);
+  }, [month, secure]);
 
-  const report: MonthlyReport | null = usesServerData()
+  const report: MonthlyReport | null = secure
     ? serverReport
     : desk && month !== ""
       ? desk.getMonthlyReport(month)

@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { SignOutButton, UserButton } from "@clerk/nextjs";
-import { isSecureMode } from "@/lib/clerk/config";
+import { useSecureMode } from "@/lib/client-data";
 
 type DeskSection = "families" | "stock" | "distribution" | "report";
 
@@ -23,6 +23,7 @@ export function DeskShell({
   activeSection: DeskSection;
   children: ReactNode;
 }) {
+  const secure = useSecureMode();
   const activeLabel = NAV_ITEMS.find((item) => item.id === activeSection)?.label ?? "Workspace";
 
   return (
@@ -66,16 +67,16 @@ export function DeskShell({
         <div className="sidebar-note">
           <span className="note-dot" aria-hidden="true" />
           <div>
-            <strong>{isSecureMode() ? "Staff workspace" : "Local preview"}</strong>
+            <strong>{secure ? "Staff workspace" : "Local preview"}</strong>
             <p>
-              {isSecureMode()
+              {secure
                 ? "Invited accounts only. Use fictional data during development."
                 : "Use fictional data only. This preview saves on this device."}
             </p>
           </div>
         </div>
 
-        {isSecureMode() && (
+        {secure && (
           <div className="signout-form">
             <SignOutButton redirectUrl="/login">
               <button className="signout-button" type="button">Sign out</button>
@@ -94,9 +95,9 @@ export function DeskShell({
           <div className="topbar-actions">
             <div className="preview-badge">
               <span className="preview-pulse" aria-hidden="true" />
-              DEVELOPMENT PREVIEW
+              {secure ? "STAFF WORKSPACE" : "DEVELOPMENT PREVIEW"}
             </div>
-            {isSecureMode() && (
+            {secure && (
               <Suspense>
                 <UserButton />
               </Suspense>
@@ -106,7 +107,7 @@ export function DeskShell({
         <div className="page-content">{children}</div>
         <footer className="page-footer">
           <span>Ration Desk <span aria-hidden="true">·</span> {activeLabel}</span>
-          <span>Fictional data only during local preview</span>
+          <span>{secure ? "Invited staff only" : "Fictional data only during local preview"}</span>
         </footer>
       </main>
     </div>

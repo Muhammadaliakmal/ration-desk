@@ -15,7 +15,7 @@ Keep Supabase as the database and hand sign-in to Clerk. A new migration convert
 | `lib/clerk/config.ts` | new | Reads Clerk keys; separates server-only secure mode from the browser-safe public-key check |
 | `lib/supabase/server.ts` | changed | Creates a Supabase client with the Clerk JWT; `requireStaff()` resolves the staff role by Clerk ID |
 | `lib/supabase/client.ts` | changed | Optional browser client that also uses the Clerk JWT |
-| `lib/client-data.ts` | changed | Switches to server data only when both Clerk and Supabase are configured |
+| `lib/client-data.ts` | changed | Uses the mode supplied by the server layout for all desk screens and reads the staff role with the desk snapshot |
 | `proxy.ts` | changed | Clerk proxy: session refresh plus optimistic route protection; no-op in preview mode |
 | `app/layout.tsx` | changed | Wraps the app in `ClerkProvider` in secure mode; renders per request so runtime keys take effect |
 | `app/login/page.tsx`, `clerk-login.tsx`, `preview-login.tsx`, `login-card.tsx` | changed/new | Clerk sign-in when configured; local-preview notice otherwise |
@@ -50,7 +50,7 @@ Clerk "supabase" JWT:{ sub: "user_2abc123", role: "authenticated", aud: "authent
 | `public.staff_role_guard()` | staff row update | raises or allows | PA4, PA5; null identity is the owner bootstrap |
 | `createClient()` | request cookies + Clerk session | Supabase client with Clerk JWT | Server-only; no service-role key in the browser |
 | `requireStaff()` | Clerk session + staff row | `{ userId, email, role }` or `AccessError` | PA1-PA4 |
-| `isSecureMode()` / `isClerkClientConfigured()` | environment keys | boolean | Server uses both keys; browser uses public key only |
+| `isSecureMode()` / `isClerkClientConfigured()` | environment keys | boolean | The server checks both keys and Supabase, then shares only the mode flag with the desk UI |
 
 ## 5. Screens
 
