@@ -46,31 +46,55 @@ export async function updateLocalDesk<T extends Result>(change: (desk: RationDes
   return navigator.locks ? navigator.locks.request("ration-desk-data", write) : write();
 }
 
-async function post<T>(path: string, body: object): Promise<T> {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const payload: unknown = await response.json().catch(() => null);
-  return (payload ?? { ok: false, error: "The request could not be completed." }) as T;
+export const REFRESH_WARNING = "Saved, but the desk could not refresh. Reload before making another change.";
+
+export async function saveAndRefresh<T extends Result>(save: () => Promise<T>) {
+  const result = await save();
+  if (!result.ok) return { result, desk: null };
+  try {
+    const { data } = await loadClientDeskData(true);
+    return { result, desk: createRationDesk(data) };
+  } catch {
+    // A failed read must never turn a confirmed write into a retry prompt.
+    return { result, desk: null };
+  }
+}
+
+async function post<T extends object = object>(path: string, body: object): Promise<Result<T>> {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const payload: unknown = await response.json();
+    if (payload && typeof payload === "object" && "ok" in payload) {
+      if (response.ok && payload.ok === true) return payload as Result<T>;
+      if (payload.ok === false && "error" in payload && typeof payload.error === "string") {
+        return { ok: false, error: payload.error };
+      }
+    }
+  } catch {
+    // The connection may have failed after the server committed the change.
+  }
+  return { ok: false, error: "Could not confirm the save. Reload and check the records before trying again." };
 }
 
 export function registerFamilyOnServerClient(input: FamilyInput): Promise<Result<{ status: Status }>> {
-  return post<Result<{ status: Status }>>("/api/desk/families", input);
+  return post<{ status: Status }>("/api/desk/families", input);
 }
 
 export function addStockOnServerClient(item: Item, quantity: number): Promise<Result> {
-  return post<Result>("/api/desk/stock", { item, quantity });
+  return post("/api/desk/stock", { item, quantity });
 }
 
 export function distributeOnServerClient(
   cnic: string,
   date: string,
 ): Promise<Result<{ slip: string; package: Record<Item, number> }>> {
-  return post<Result<{ slip: string; package: Record<Item, number> }>>("/api/desk/distribute", { cnic, date });
+  return post<{ slip: string; package: Record<Item, number> }>("/api/desk/distribute", { cnic, date });
 }
 
 export function setReviewStatusOnServerClient(cnic: string, status: "eligible" | "not_eligible"): Promise<Result<{ status: Status }>> {
-  return post<Result<{ status: Status }>>("/api/desk/review", { cnic, status });
+  return post<{ status: Status }>("/api/desk/review", { cnic, status });
 }

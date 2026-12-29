@@ -7,6 +7,8 @@ import {
   loadClientDeskData,
   registerFamilyOnServerClient,
   setReviewStatusOnServerClient,
+  REFRESH_WARNING,
+  saveAndRefresh,
   updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
@@ -51,6 +53,7 @@ export default function FamiliesPage() {
   const [notice, setNotice] = useState("");
   const [storageError, setStorageError] = useState("");
   const [role, setRole] = useState<Role | null>(null);
+  const [saving, setSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -76,6 +79,7 @@ export default function FamiliesPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || storageError) return;
     setFormError("");
     setNotice("");
 
@@ -98,57 +102,53 @@ export default function FamiliesPage() {
       income: Number(form.income),
     };
 
-    if (secure) {
-      try {
-        const result = await registerFamilyOnServerClient(input);
-        if (!result.ok) {
-          setFormError(result.error);
-          return;
-        }
-        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
-        setDesk(refreshed);
-        setFamilies(getFamiliesFromDeskData(refreshed.getData()));
-        setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. Saved securely.`);
-        setForm(EMPTY_FORM);
-        setCnicFocused(false);
-      } catch (error) {
-        setFormError(`Family was not saved: ${describeError(error)}`);
-      }
-      return;
-    }
-
+    setSaving(true);
     try {
-      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.registerFamily(input));
+      const { desk: updatedDesk, result } = secure
+        ? await saveAndRefresh(() => registerFamilyOnServerClient(input))
+        : await updateLocalDesk((current) => current.registerFamily(input));
       if (!result.ok) {
         setFormError(result.error);
         return;
       }
 
-      setDesk(updatedDesk);
-      setFamilies(getFamiliesFromDeskData(updatedDesk.getData()));
-      setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. Saved to this browser.`);
+      showSavedDesk(updatedDesk);
+      setNotice(`Family registered as ${STATUS_LABELS[result.status].toLowerCase()}. ${secure ? "Saved securely." : "Saved to this browser."}`);
       setForm(EMPTY_FORM);
       setCnicFocused(false);
     } catch (error) {
       setFormError(`Family was not saved: ${describeError(error)}`);
+    } finally {
+      setSaving(false);
     }
+  }
+
+  function showSavedDesk(updatedDesk: RationDesk | null) {
+    if (!updatedDesk) {
+      setStorageError(REFRESH_WARNING);
+      return;
+    }
+    setDesk(updatedDesk);
+    setFamilies(getFamiliesFromDeskData(updatedDesk.getData()));
   }
 
   async function handleReview(cnic: string, status: "eligible" | "not_eligible") {
     setFormError("");
     setNotice("");
+    if (saving || storageError || !secure) return;
+    setSaving(true);
     try {
-      const result = await setReviewStatusOnServerClient(cnic, status);
+      const { result, desk: refreshed } = await saveAndRefresh(() => setReviewStatusOnServerClient(cnic, status));
       if (!result.ok) {
         setFormError(result.error);
         return;
       }
-      const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
-      setDesk(refreshed);
-      setFamilies(getFamiliesFromDeskData(refreshed.getData()));
+      showSavedDesk(refreshed);
       setNotice(`Review decision saved: family is now ${STATUS_LABELS[status].toLowerCase()}.`);
     } catch (error) {
       setFormError(`Review decision was not saved: ${describeError(error)}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -227,7 +227,7 @@ export default function FamiliesPage() {
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
                     placeholder="e.g. Amina Ahmed"
-                    disabled={isLoading || Boolean(storageError)}
+                    disabled={isLoading || saving || Boolean(storageError)}
                   />
                 </label>
 
@@ -243,7 +243,7 @@ export default function FamiliesPage() {
                     onBlur={() => setCnicFocused(false)}
                     onChange={(event) => setForm({ ...form, cnic: event.target.value })}
                     placeholder="42101-1234567-1"
-                    disabled={isLoading || Boolean(storageError)}
+                    disabled={isLoading || saving || Boolean(storageError)}
                   />
                   <small className="field-hint">Hidden when this field is not active.</small>
                 </label>
@@ -258,7 +258,7 @@ export default function FamiliesPage() {
                     value={form.phone}
                     onChange={(event) => setForm({ ...form, phone: event.target.value })}
                     placeholder="03001234567"
-                    disabled={isLoading || Boolean(storageError)}
+                    disabled={isLoading || saving || Boolean(storageError)}
                   />
                 </label>
 
@@ -269,7 +269,7 @@ export default function FamiliesPage() {
                     required
                     value={form.area}
                     onChange={(event) => setForm({ ...form, area: event.target.value })}
-                    disabled={isLoading || Boolean(storageError)}
+                    disabled={isLoading || saving || Boolean(storageError)}
                   >
                     <option value="">Choose area</option>
                     {AREAS.map((area) => <option key={area} value={area}>{area}</option>)}
@@ -289,7 +289,7 @@ export default function FamiliesPage() {
                     value={form.members}
                     onChange={(event) => setForm({ ...form, members: event.target.value })}
                     placeholder="1–20"
-                    disabled={isLoading || Boolean(storageError)}
+                    disabled={isLoading || saving || Boolean(storageError)}
                   />
                 </label>
 
@@ -307,13 +307,13 @@ export default function FamiliesPage() {
                       value={form.income}
                       onChange={(event) => setForm({ ...form, income: event.target.value })}
                       placeholder="0"
-                      disabled={isLoading || Boolean(storageError)}
+                      disabled={isLoading || saving || Boolean(storageError)}
                     />
                   </div>
                 </label>
 
-                <button className="submit-button field-wide" type="submit" disabled={isLoading || Boolean(storageError)}>
-                  <span>{isLoading ? "Loading desk…" : "Register family"}</span>
+                <button className="submit-button field-wide" type="submit" disabled={isLoading || saving || Boolean(storageError)}>
+                  <span>{saving ? "Saving…" : isLoading ? "Loading desk…" : "Register family"}</span>
                   <span className="button-arrow" aria-hidden="true">→</span>
                 </button>
                 <p className="form-footnote field-wide"><span aria-hidden="true">*</span> Required fields · CNIC is masked after registration</p>
@@ -356,8 +356,8 @@ export default function FamiliesPage() {
                           canDecideReview(role) ? (
                             <div className="review-actions">
                               <span className="review-note">Supervisor decision required.</span>
-                              <button className="review-button" type="button" onClick={() => handleReview(family.cnic, "eligible")}>Mark eligible</button>
-                              <button className="review-button review-button-reject" type="button" onClick={() => handleReview(family.cnic, "not_eligible")}>Mark not eligible</button>
+                              <button className="review-button" type="button" disabled={saving || Boolean(storageError)} onClick={() => handleReview(family.cnic, "eligible")}>Mark eligible</button>
+                              <button className="review-button review-button-reject" type="button" disabled={saving || Boolean(storageError)} onClick={() => handleReview(family.cnic, "not_eligible")}>Mark not eligible</button>
                             </div>
                           ) : (
                             <p className="review-note">{secure ? "Awaiting a supervisor decision." : "Review decisions require staff sign-in."}</p>

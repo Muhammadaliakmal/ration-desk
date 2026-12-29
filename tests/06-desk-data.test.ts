@@ -133,6 +133,14 @@ describe("server-only desk data access", () => {
     if (!result.ok) expect(result.error).toMatch(/already registered/i);
   });
 
+  it.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
+    "R12 refuses quantity %s without sending it to the database",
+    async (quantity) => {
+      expect(await addStockOnServer("rice", quantity)).toMatchObject({ ok: false });
+      expect(state.rpcCalls).toEqual([]);
+    },
+  );
+
   it("calls the atomic stock function with validated quantities", async () => {
     expect((await addStockOnServer("flour", 25)).ok).toBe(true);
     expect(state.rpcCalls).toEqual([{ name: "add_stock", args: { p_item: "flour", p_quantity: 25 } }]);

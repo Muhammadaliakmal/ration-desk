@@ -7,6 +7,8 @@ import { ITEM_DETAILS } from "@/lib/item-details";
 import {
   addStockOnServerClient,
   loadClientDeskData,
+  REFRESH_WARNING,
+  saveAndRefresh,
   updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
@@ -33,6 +35,7 @@ export default function StockPage() {
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
   const [storageError, setStorageError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function StockPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || storageError) return;
     setFormError("");
     setNotice("");
 
@@ -72,39 +76,30 @@ export default function StockPage() {
     const amount = Number(quantity);
     const savedSuffix = secure ? "Saved securely." : "Saved to this browser.";
 
-    if (secure) {
-      try {
-        const result = await addStockOnServerClient(item, amount);
-        if (!result.ok) {
-          setFormError(result.error);
-          return;
-        }
-        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
-        setDesk(refreshed);
-        setStock(refreshed.getStock());
-        setNotice(`${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. ${savedSuffix}`);
-        setQuantity("");
-      } catch (error) {
-        setFormError(`Stock was not saved: ${describeError(error)}`);
-      }
-      return;
-    }
-
+    setSaving(true);
     try {
-      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.addStock(item, amount));
+      const { desk: updatedDesk, result } = secure
+        ? await saveAndRefresh(() => addStockOnServerClient(item, amount))
+        : await updateLocalDesk((current) => current.addStock(item, amount));
       if (!result.ok) {
         setFormError(result.error);
         return;
       }
 
-      setDesk(updatedDesk);
-      setStock(updatedDesk.getStock());
+      if (updatedDesk) {
+        setDesk(updatedDesk);
+        setStock(updatedDesk.getStock());
+      } else {
+        setStorageError(REFRESH_WARNING);
+      }
       setNotice(
         `${amount.toLocaleString()} ${ITEM_DETAILS[item].unit} of ${ITEM_DETAILS[item].label.toLowerCase()} added. ${savedSuffix}`,
       );
       setQuantity("");
     } catch (error) {
       setFormError(`Stock was not saved: ${describeError(error)}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -203,7 +198,7 @@ export default function StockPage() {
                   const selectedItem = ITEMS.find((stockItem) => stockItem === event.target.value);
                   if (selectedItem) setItem(selectedItem);
                 }}
-                disabled={isLoading || Boolean(storageError)}
+                disabled={isLoading || saving || Boolean(storageError)}
               >
                 {ITEMS.map((stockItem) => (
                   <option key={stockItem} value={stockItem}>{ITEM_DETAILS[stockItem].label} ({ITEM_DETAILS[stockItem].unit})</option>
@@ -223,12 +218,12 @@ export default function StockPage() {
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
                 placeholder="e.g. 25"
-                disabled={isLoading || Boolean(storageError)}
+                disabled={isLoading || saving || Boolean(storageError)}
               />
             </label>
 
-            <button className="submit-button" type="submit" disabled={isLoading || Boolean(storageError)}>
-              <span>{isLoading ? "Loading stock…" : "Add to inventory"}</span>
+            <button className="submit-button" type="submit" disabled={isLoading || saving || Boolean(storageError)}>
+              <span>{saving ? "Saving…" : isLoading ? "Loading stock…" : "Add to inventory"}</span>
               <span className="button-arrow" aria-hidden="true">→</span>
             </button>
             <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · {secure ? "saved to the shared desk" : "saved in this browser"}</p>

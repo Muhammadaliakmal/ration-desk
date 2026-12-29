@@ -142,6 +142,8 @@ export async function registerFamilyOnServer(
 
 export async function addStockOnServer(item: string, quantity: number): Promise<Result> {
   await requireStaff();
+  const checked = createRationDesk().addStock(item, quantity);
+  if (!checked.ok) return checked;
   const supabase = await createClient();
   if (!supabase) {
     return fail("Secure sign-in is not configured.");

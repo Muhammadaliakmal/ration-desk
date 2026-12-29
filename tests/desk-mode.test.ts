@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
+import { addStockOnServerClient, saveAndRefresh } from "@/lib/client-data";
 import RootLayout from "@/app/layout";
 import StockPage from "@/app/stock/page";
 import DistributionPage from "@/app/distribution/page";
@@ -12,7 +13,29 @@ vi.mock("@clerk/nextjs", () => ({
   UserButton: () => "Test account menu",
 }));
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("R12 distinguishes a confirmed save from a subsequent refresh failure", async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", fetch);
+  const saved = await saveAndRefresh(() => addStockOnServerClient("rice", 10));
+  expect(saved.result).toEqual({ ok: true });
+  expect(saved.desk).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it("R12 does not retry an unconfirmed write or claim that nothing was saved", async () => {
+  const fetch = vi.fn().mockRejectedValue(new Error("offline"));
+  vi.stubGlobal("fetch", fetch);
+  const result = await addStockOnServerClient("rice", 10);
+  expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/confirm/i) });
+  expect(fetch).toHaveBeenCalledOnce();
+});
 
 async function renderDesk(secure: boolean) {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://desk.example.test");

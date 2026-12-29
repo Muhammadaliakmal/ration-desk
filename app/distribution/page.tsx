@@ -16,6 +16,8 @@ import { karachiToday } from "@/lib/desk-date";
 import {
   distributeOnServerClient,
   loadClientDeskData,
+  REFRESH_WARNING,
+  saveAndRefresh,
   updateLocalDesk,
   useSecureMode,
 } from "@/lib/client-data";
@@ -47,6 +49,7 @@ export default function DistributionPage() {
   const [formError, setFormError] = useState("");
   const [slip, setSlip] = useState<RationSlip | null>(null);
   const [storageError, setStorageError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -70,6 +73,7 @@ export default function DistributionPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || storageError) return;
     setFormError("");
     setSlip(null);
 
@@ -88,48 +92,25 @@ export default function DistributionPage() {
       return;
     }
 
-    if (secure) {
-      try {
-        const result = await distributeOnServerClient(enteredCnic, date);
-        if (!result.ok) {
-          setFormError(result.error);
-          return;
-        }
-        const refreshed = createRationDesk((await loadClientDeskData(secure)).data);
-        const family = refreshed.getFamily(enteredCnic);
-        if (!family) {
-          setFormError("The family record could not be found after distribution.");
-          return;
-        }
-        setDesk(refreshed);
-        setSlip({
-          slip: result.slip,
-          family,
-          date,
-          size: packageForMembers(family.members).size === "small" ? "Small" : "Large",
-          quantities: result.package,
-        });
-        setCnic("");
-      } catch (error) {
-        setFormError(`Ration was not recorded: ${describeError(error)}`);
-      }
-      return;
-    }
-
+    setSaving(true);
     try {
-      const { desk: updatedDesk, result } = await updateLocalDesk((current) => current.distribute(enteredCnic, date));
+      const { desk: updatedDesk, result } = secure
+        ? await saveAndRefresh(() => distributeOnServerClient(enteredCnic, date))
+        : await updateLocalDesk((current) => current.distribute(enteredCnic, date));
       if (!result.ok) {
         setFormError(result.error);
         return;
       }
 
-      const family = updatedDesk.getFamily(enteredCnic);
+      if (updatedDesk) setDesk(updatedDesk);
+      else setStorageError(REFRESH_WARNING);
+      setCnic("");
+      const family = (updatedDesk ?? desk).getFamily(enteredCnic);
       if (!family) {
-        setFormError("The family record could not be found after distribution.");
+        setFormError(`Ration recorded on slip ${result.slip}. Reload to view the family record.`);
         return;
       }
 
-      setDesk(updatedDesk);
       setSlip({
         slip: result.slip,
         family,
@@ -137,9 +118,10 @@ export default function DistributionPage() {
         size: packageForMembers(family.members).size === "small" ? "Small" : "Large",
         quantities: result.package,
       });
-      setCnic("");
     } catch (error) {
       setFormError(`Ration was not recorded: ${describeError(error)}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -194,7 +176,7 @@ export default function DistributionPage() {
                 value={cnic}
                 onChange={(event) => setCnic(event.target.value)}
                 placeholder="#####-#######-#"
-                disabled={isLoading || Boolean(storageError)}
+                disabled={isLoading || saving || Boolean(storageError)}
               />
               <small className="field-hint">Include both dashes. The number stays hidden as you type.</small>
             </label>
@@ -207,13 +189,13 @@ export default function DistributionPage() {
                 required
                 value={date}
                 onChange={(event) => setDate(event.target.value)}
-                disabled={isLoading || Boolean(storageError)}
+                disabled={isLoading || saving || Boolean(storageError)}
               />
               <small className="field-hint">Defaults to today in Karachi.</small>
             </label>
 
-            <button className="submit-button" type="submit" disabled={isLoading || Boolean(storageError)}>
-              <span>{isLoading ? "Loading desk…" : "Record distribution"}</span>
+            <button className="submit-button" type="submit" disabled={isLoading || saving || Boolean(storageError)}>
+              <span>{saving ? "Saving…" : isLoading ? "Loading desk…" : "Record distribution"}</span>
               <span className="button-arrow" aria-hidden="true">→</span>
             </button>
             <p className="form-footnote"><span aria-hidden="true">*</span> Required fields · {secure ? "saved to the shared desk" : "saved in this browser"}</p>
