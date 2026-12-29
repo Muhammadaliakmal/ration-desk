@@ -1,5 +1,5 @@
 -- Ration Desk integrity and access-policy checks with Clerk identities.
--- Run in the Supabase SQL editor after applying both migrations. Every value
+-- Run in the Supabase SQL editor after applying all migrations. Every value
 -- below is fictional. The script rolls back its own data at the end.
 
 begin;
@@ -12,7 +12,7 @@ insert into public.staff (id, role) values
 on conflict (id) do nothing;
 
 -- PA1/PA2: an uninvited Clerk identity has no role and cannot read records.
-set local request.jwt.claim.sub = 'user_uninvited_test';
+set local request.jwt.claims = '{"sub":"user_uninvited_test"}';
 do $$
 begin
   if public.current_role() is not null then
@@ -20,7 +20,7 @@ begin
   end if;
 end $$;
 
-set local request.jwt.claim.sub = 'user_volunteer_test';
+set local request.jwt.claims = '{"sub":"user_volunteer_test"}';
 
 -- PA3: invited accounts start as volunteers unless the owner changes them.
 do $$
@@ -117,11 +117,12 @@ do $$
 declare decisions bigint;
 begin
   -- An admin in the SQL editor assigns the supervisor role, then the supervisor signs in.
-  set local request.jwt.claim.sub = '';
+  set local request.jwt.claims = '{}';
   update public.staff set role = 'supervisor' where id = 'user_supervisor_test';
-  set local request.jwt.claim.sub = 'user_supervisor_test';
+  set local request.jwt.claims = '{"sub":"user_supervisor_test"}';
   perform public.set_review_status('42101-7654321-9', 'eligible');
-  select count(*) into decisions from public.review_decisions where cnic = '42101-7654321-9';
+  select count(*) into decisions from public.review_decisions where cnic = '42101-7654321-9'
+    and from_status = 'review' and to_status = 'eligible' and decided_by = 'user_supervisor_test';
   if decisions <> 1 then
     raise exception 'PA6 failed: the review decision was not audited';
   end if;

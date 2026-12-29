@@ -12,6 +12,7 @@ const INITIAL = readSql("migrations/0001_initial_schema.sql").replace(
   "",
 );
 const CLERK_MIGRATION = readSql("migrations/0002_clerk_auth.sql");
+const STAFF_REVIEWS = readSql("migrations/0003_staff_reviews.sql");
 const ACCESS_CHECKS = readSql("tests/access_checks.sql");
 
 const VOLUNTEER = "user_volunteer";
@@ -25,6 +26,10 @@ const SHIMS = `
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
   end $$;
   create table if not exists auth.users (id uuid primary key, email text);
+  create or replace function auth.jwt() returns jsonb language sql stable as $$
+    select nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  $$;
+  grant usage on schema auth to authenticated;
   create or replace function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
@@ -35,8 +40,9 @@ async function createDatabase() {
   await db.exec(SHIMS);
   await db.exec(INITIAL);
   await db.exec(CLERK_MIGRATION);
+  await db.exec(STAFF_REVIEWS);
   // Admin context: no authenticated identity while bootstrapping roles and data.
-  await db.exec("set request.jwt.claim.sub = ''");
+  await db.exec("set request.jwt.claims = '{}'");
   await db.exec(`
     insert into public.staff (id, role) values
       ('${VOLUNTEER}', 'volunteer'),
@@ -47,7 +53,7 @@ async function createDatabase() {
       ('42101-1000001-1', 'Fictional One', '03001111111', 'Orangi', 4, 18000, 'eligible', '${VOLUNTEER}'),
       ('42101-2000002-2', 'Fictional Review', '03002222222', 'Lyari', 2, 22000, 'review', '${VOLUNTEER}');
   `);
-  await db.exec(`set request.jwt.claim.sub = '${VOLUNTEER}'`);
+  await db.exec(`set request.jwt.claims = '{"sub":"${VOLUNTEER}"}'`);
   return db;
 }
 
@@ -82,6 +88,7 @@ describe("Supabase migration SQL with Clerk identities", () => {
     await db.exec(SHIMS);
     await db.exec(INITIAL);
     await db.exec(CLERK_MIGRATION);
+    await db.exec(STAFF_REVIEWS);
     await db.exec(ACCESS_CHECKS);
     await db.close();
   });
@@ -143,6 +150,51 @@ describe("Supabase migration SQL with Clerk identities", () => {
     await db.close();
   });
 
+  it("PA3 resolves the staff role from the Clerk subject in the JSON claims", async () => {
+    const db = await createDatabase();
+    try {
+      await db.exec(`set request.jwt.claim.sub = '';
+        set request.jwt.claims = '{"sub":"${SUPERVISOR}","role":"authenticated"}';
+        set role authenticated;`);
+      const { rows } = await db.query("select public.current_role() as role");
+      expect(rows).toEqual([{ role: "supervisor" }]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("PA2/PA4 refuses a decision without an invited staff role and preserves review", async () => {
+    const db = await createDatabase();
+    try {
+      await db.exec(`set request.jwt.claims = '{"sub":"user_uninvited"}'; set role authenticated;`);
+      await expect(db.query("select public.set_review_status('42101-2000002-2', 'eligible')"))
+        .rejects.toThrow(/Only a supervisor/i);
+      await db.exec("reset role");
+      const { rows } = await db.query("select status from public.families where cnic = '42101-2000002-2'");
+      expect(rows).toEqual([{ status: "review" }]);
+      expect((await db.query("select * from public.review_decisions")).rows).toHaveLength(0);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("R8/PA4 enforces the initial status and registrar for authenticated inserts", async () => {
+    const db = await createDatabase();
+    try {
+      await db.exec("grant insert on public.families to authenticated; set role authenticated;");
+      const register = (status: string, actor: string) => db.query(
+        `insert into public.families (cnic, name, phone, area, members, income, status, created_by)
+         values ('42101-3000003-3', 'Test Boundary', '03000000003', 'Malir', 2, 16001, $1, $2)`,
+        [status, actor],
+      );
+      await expect(register("eligible", VOLUNTEER)).rejects.toThrow(/row-level security/i);
+      await expect(register("review", SUPERVISOR)).rejects.toThrow(/row-level security/i);
+      await register("review", VOLUNTEER);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("PA4/PA5 blocks self-promotion; PA6 allows an audited supervisor decision", async () => {
     const db = await createDatabase();
 
@@ -154,11 +206,13 @@ describe("Supabase migration SQL with Clerk identities", () => {
       db.query("select public.set_review_status('42101-2000002-2', 'eligible')"),
     ).rejects.toThrow(/Only a supervisor/i);
 
-    await db.exec(`set request.jwt.claim.sub = '${SUPERVISOR}'`);
+    await db.exec(`set request.jwt.claims = '{"sub":"${SUPERVISOR}"}'`);
     await db.query("select public.set_review_status('42101-2000002-2', 'eligible')");
 
     const audits = await db.query<{ count: string }>("select count(*)::text as count from public.review_decisions");
     expect(Number(audits.rows[0]?.count)).toBe(1);
+    const history = await db.query("select from_status, to_status, decided_by from public.review_decisions");
+    expect(history.rows).toEqual([{ from_status: "review", to_status: "eligible", decided_by: SUPERVISOR }]);
     await db.close();
   });
 }, 60000);
