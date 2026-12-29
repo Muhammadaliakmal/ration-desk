@@ -21,30 +21,22 @@ vi.mock("@clerk/nextjs/server", () => ({
   })),
 }));
 
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ getAll: () => [], set: () => {} })),
-}));
-
-const supabaseClient = {
-  from: vi.fn(() => ({
-    select: () => ({
-      eq: () => ({
-        maybeSingle: async () => ({ data: state.staffRow, error: state.queryError }),
-      }),
-    }),
-  })),
-};
-
-vi.mock("@supabase/ssr", () => ({
-  createServerClient: vi.fn(() => supabaseClient),
-}));
+// Exercise the installed Supabase SDK. Only the HTTP boundary is simulated.
+const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  const headers = new Headers(init?.headers);
+  expect(url.pathname).toBe("/rest/v1/staff");
+  expect(url.searchParams.get("id")).toBe("eq.user_abc123");
+  expect(headers.get("Authorization")).toBe("Bearer clerk-supabase-jwt");
+  if (state.queryError) return Response.json(state.queryError, { status: 403 });
+  return Response.json(state.staffRow ? [state.staffRow] : []);
+});
 
 vi.mock("@/lib/supabase/config", () => ({
   getSupabaseConfig: () => ({ url: "https://project.supabase.co", key: "anon-key" }),
   isSupabaseConfigured: () => true,
 }));
 
-import { createServerClient } from "@supabase/ssr";
 import { getClerkConfig, isClerkClientConfigured, isClerkConfigured, isSecureMode } from "../lib/clerk/config";
 import { AccessError, createClient, requireStaff } from "../lib/supabase/server";
 
@@ -57,10 +49,12 @@ beforeEach(() => {
   state.tokenTemplates = [];
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_realvalue";
   process.env.CLERK_SECRET_KEY = "sk_test_realvalue";
-  vi.mocked(createServerClient).mockClear();
+  request.mockClear();
+  vi.stubGlobal("fetch", request);
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   delete process.env.CLERK_SECRET_KEY;
 });
@@ -105,15 +99,21 @@ describe("server authorization with Clerk", () => {
 
     const session = await requireStaff();
     expect(session).toEqual({ userId: "user_abc123", email: "staff@example.test", role: "supervisor" });
-    expect(supabaseClient.from).toHaveBeenCalledWith("staff");
+    expect(request).toHaveBeenCalledOnce();
   });
 
   it("passes the Clerk supabase JWT to the Supabase client", async () => {
-    await createClient();
-
+    const client = await createClient();
+    const result = await client?.from("staff").select("role").eq("id", "user_abc123").maybeSingle();
+    expect(result?.error).toBeNull();
     expect(state.tokenTemplates).toEqual(["supabase"]);
-    const options = vi.mocked(createServerClient).mock.calls[0]?.[2];
-    expect(await options?.accessToken?.()).toBe("clerk-supabase-jwt");
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("PA1 refuses a missing database token before requesting any staff data", async () => {
+    state.token = null;
+    await expect(requireStaff()).rejects.toMatchObject({ status: 401 });
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("surfaces database errors as a clear failure", async () => {

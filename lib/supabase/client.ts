@@ -1,6 +1,6 @@
 "use client";
 
-import { createBrowserClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "./config";
 
 type ClerkWindow = Window & {
@@ -13,7 +13,7 @@ export function createClient() {
   if (!config) {
     throw new Error("Secure sign-in is not configured for this preview.");
   }
-  return createBrowserClient(config.url, config.key, {
+  return createSupabaseClient(config.url, config.key, {
     accessToken: async () => {
       const session = (window as ClerkWindow).Clerk?.session;
       return session ? session.getToken({ template: "supabase" }) : null;

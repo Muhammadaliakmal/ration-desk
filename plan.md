@@ -48,7 +48,7 @@ Clerk "supabase" JWT:{ sub: "user_2abc123", role: "authenticated", aud: "authent
 | `public.current_role()` | JWT `sub` claim | staff role or null | PA1-PA4, PA6 |
 | `public.is_staff()` | JWT `sub` claim | boolean | PA1, PA2 |
 | `public.staff_role_guard()` | staff row update | raises or allows | PA4, PA5; null identity is the owner bootstrap |
-| `createClient()` | request cookies + Clerk session | Supabase client with Clerk JWT | Server-only; no service-role key in the browser |
+| `createClient()` | Clerk session and its Supabase token | Supabase client with Clerk JWT | Server-only; no service-role key in the browser |
 | `requireStaff()` | Clerk session + staff row | `{ userId, email, role }` or `AccessError` | PA1-PA4 |
 | `isSecureMode()` / `isClerkClientConfigured()` | environment keys | boolean | The server checks both keys and Supabase, then shares only the mode flag with the desk UI |
 

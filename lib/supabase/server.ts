@@ -1,7 +1,5 @@
-import { createServerClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { auth } from "@clerk/nextjs/server";
-import { cookies } from "next/headers";
 import { canUseDesk, isRole, type Role } from "@/lib/auth/roles";
 import { isClerkConfigured } from "@/lib/clerk/config";
 import { getSupabaseConfig } from "./config";
@@ -18,24 +16,14 @@ export async function createClient(): Promise<SupabaseClient | null> {
 
   const { userId, getToken } = await auth();
   const token = userId ? await getToken({ template: "supabase" }) : null;
-  const cookieStore = await cookies();
+  if (!token) {
+    throw new AccessError("Sign in again to access the shared desk.", 401);
+  }
 
-  return createServerClient(config.url, config.key, {
+  // Clerk owns the session. The Supabase SSR cookie adapter requires
+  // Supabase Auth, which is disabled when using an external access token.
+  return createSupabaseClient(config.url, config.key, {
     accessToken: async () => token,
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
-          }
-        } catch {
-          // Called from a Server Component; the proxy refreshes the session.
-        }
-      },
-    },
   });
 }
 
