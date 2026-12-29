@@ -9,7 +9,7 @@
  * - Every function returns a result. It never shows anything on the screen.
  */
 
-import { packageForMembers } from "./ration-packages";
+import { LARGE_PACKAGE, packageForMembers } from "./ration-packages";
 
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
@@ -308,7 +308,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ...snapshot.stock };
     },
     getLowStockItems() {
-      throw new Error("R14 low-stock thresholds have not been confirmed.");
+      return ITEMS.filter((item) => snapshot.stock[item] <= LARGE_PACKAGE[item]);
     },
     distribute(cnic, date) {
       const family = snapshot.families.find((savedFamily) => savedFamily.cnic === cnic);

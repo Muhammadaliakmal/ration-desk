@@ -16,7 +16,7 @@
 - Keep business rules in `lib/ration-desk.ts` independent of React and storage code. Use localStorage only in the app layer during Steps 1-5, with fictional data. Step 6 replaces this temporary persistence with a separate server-only Supabase layer.
 - Supabase credentials, schema, auth and role enforcement are deferred until Step 6. Do not use real family data or deploy the temporary localStorage app.
 - Show `review` statuses, but do not expose a status-changing action until server-side authentication and Supabase RLS are implemented in Step 6.
-- R14 threshold values are deferred by the client. Continue confirmed stock work, show that low-stock alerts are pending, and do not invent threshold quantities.
+- R14 thresholds were confirmed on 2026-12-29. Compare each item with its quantity in one Large package.
 - Ask before installing packages or adding tools. Never commit `.env.local`, credentials, service-role keys or real family data.
 - Use made-up data only. Do not start a task whose behavior depends on an unanswered client question; get the answer and update `specs.md` first.
 
@@ -62,13 +62,13 @@
 - [x] **2.1 Start Feature 2 on `main`.** | Files: current Git branch | Done when: the Families commit is on `main` and R14 is explicitly deferred without blocking confirmed stock work.
 - [x] **2.2 Write stock tests for R11 and R12.** | Files: `tests/02-stock.test.ts` (new) | Done when: tests cover zero initial stock, units, successful additions, and refusal of zero, negative, fractional and unknown-item additions without changes.
 - [x] **2.3 Write package tests for R13.** | Files: `tests/02-stock.test.ts` | Done when: tests verify Small and Large contents and the 4-to-5-member boundary.
-- [ ] **2.4 BLOCKED — Write low-stock tests for R14 after thresholds are confirmed.** | Files: `tests/02-stock.test.ts` | Done when: tests cover each approved threshold and equality behavior, and fail for the expected reason before implementation.
+- [x] **2.4 Write boundary tests for R14.** | Files: `tests/02-stock.test.ts` | Done when: tests cover each approved threshold and equality behavior, and fail for the expected reason before implementation.
 
 ### Implementation and screen
 
 - [x] **2.5 Implement initial stock, safe additions and stock reads (R11, R12).** | Files: `lib/ration-desk.ts` | Done when: all five items start at zero and only valid positive whole-number quantities update the selected item.
 - [x] **2.6 Implement package selection and exact amounts (R13).** | Files: `lib/ration-desk.ts` | Done when: family sizes 1-4 receive Small and sizes 5+ receive Large with the specified amounts and units.
-- [ ] **2.7 BLOCKED — Implement low-stock warnings (R14).** | Files: `lib/ration-desk.ts` | Done when: the result names exactly the items meeting the client-confirmed thresholds and updates as stock changes.
+- [x] **2.7 Implement low-stock warnings (R14).** | Files: `lib/ration-desk.ts`, `app/stock/page.tsx` | Done when: the result names exactly the items meeting the client-confirmed thresholds and updates as stock changes.
 - [x] **2.8 Build the stock entry form, inventory table, threshold-pending notice and package reference.** | Files: `app/stock/page.tsx` (new), shared app components/styles as needed | Done when: volunteers can add stock and see all five quantities, units, both package definitions, and a clear notice that thresholds are pending.
 - [x] **2.9 Persist stock reads/writes in localStorage.** | Files: app-level storage helper, stock screen, related tests | Done when: valid additions persist after refresh in the current browser, invalid additions change nothing, and stock cannot be stored below zero.
 - [x] **2.10 Run Stock tests and build.** | Files: `tests/02-stock.test.ts`, affected app files | Done when: focused tests, `npm test` and `npm run build` pass.

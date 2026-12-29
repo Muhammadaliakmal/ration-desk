@@ -1,5 +1,7 @@
 import type { Item } from "./ration-desk";
 
+export const LARGE_PACKAGE = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 } as const;
+
 export const PACKAGE_DEFINITIONS = [
   {
     size: "small",
@@ -11,7 +13,7 @@ export const PACKAGE_DEFINITIONS = [
     size: "large",
     label: "Large",
     familySize: "5–20 members",
-    quantities: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+    quantities: LARGE_PACKAGE,
   },
 ] as const satisfies readonly {
   size: "small" | "large";

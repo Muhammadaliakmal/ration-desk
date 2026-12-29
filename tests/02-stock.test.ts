@@ -61,7 +61,30 @@ describe("stock management", () => {
     expect(packageForMembers(members)).toEqual({ size, quantities });
   });
 
-  it("R14 keeps low-stock warnings unavailable until thresholds are approved", () => {
-    expect(() => createRationDesk().getLowStockItems()).toThrow(/thresholds have not been confirmed/i);
+  it.each([
+    ["flour", 20], ["rice", 10], ["sugar", 4], ["oil", 4], ["daal", 4],
+  ] as const)("R14-a/b/c checks %s below, at and above its threshold", (item, threshold) => {
+    const desk = createRationDesk();
+    desk.addStock(item, threshold - 1);
+    expect(desk.getLowStockItems()).toContain(item);
+    desk.addStock(item, 1);
+    expect(desk.getLowStockItems()).toContain(item);
+    desk.addStock(item, 1);
+    expect(desk.getLowStockItems()).not.toContain(item);
+  });
+
+  it("R14-d lists each low item once and recalculates after distribution and reload", () => {
+    const desk = createRationDesk();
+    expect(desk.getLowStockItems()).toEqual(["flour", "rice", "sugar", "oil", "daal"]);
+    for (const [item, count] of Object.entries({ flour: 30, rice: 16, sugar: 7, oil: 6, daal: 7 })) {
+      desk.addStock(item, count);
+    }
+    expect(desk.getLowStockItems()).toEqual([]);
+    desk.registerFamily({
+      name: "Test Household", cnic: "42101-1000001-1", phone: "03000000001",
+      area: "Malir", members: 3, income: 0,
+    });
+    expect(desk.distribute("42101-1000001-1", "2026-12-29").ok).toBe(true);
+    expect(createRationDesk(desk.getData()).getLowStockItems()).toEqual(["flour", "oil"]);
   });
 });

@@ -110,6 +110,7 @@ export default function StockPage() {
     }
   }
 
+  const lowItems = desk?.getLowStockItems() ?? [];
   const stockedItems = ITEMS.filter((stockItem) => stock[stockItem] > 0).length;
 
   return (
@@ -167,9 +168,16 @@ export default function StockPage() {
             </table>
           </div>
 
-          <div className="threshold-notice" role="status">
-            <span className="threshold-icon" aria-hidden="true">i</span>
-            <p><strong>Low-stock alerts are pending.</strong> The client has not confirmed item thresholds yet; no warning values are being guessed.</p>
+          <div role="status">
+            {lowItems.length > 0 && (
+              <div className="threshold-notice">
+                <span className="threshold-icon" aria-hidden="true">!</span>
+                <p>
+                  <strong>Low stock: {lowItems.map((key) => ITEM_DETAILS[key].label).join(", ")}</strong>
+                  <br />One large package or less remains for each listed item.
+                </p>
+              </div>
+            )}
           </div>
         </section>
 

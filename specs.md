@@ -1,6 +1,6 @@
 # Ration Desk Project Specification
 
-- Status: Done for the feature-first build (Steps 1–5). Supabase is the database; Clerk is the authentication provider (Step 7 migration). R14 low-stock thresholds remain deferred.
+- Status: Done for the feature-first build (Steps 1–5). Supabase is the database; Clerk is the authentication provider (Step 7 migration). R14 thresholds confirmed on 2026-12-29.
 - Source: `CLIENT-BRIEF.md` and the project decisions recorded below
 
 This is the single project specification. Requirements for all four features are kept in this root file; do not create separate feature spec files.
@@ -178,7 +178,7 @@ Volunteers need an accurate view of ration stock and the standard package quanti
   | Small | 1-4 members | 10 | 5 | 2 | 2 | 2 |
   | Large | 5 or more members | 20 | 10 | 4 | 4 | 4 |
 
-- **R14:** Show a warning naming each item whose stock is at or below its low-stock threshold. The threshold quantities and whether thresholds are shared or item-specific are pending client confirmation.
+- **R14:** Show a warning naming each item whose stock is at or below its low-stock threshold. Use one Large package per item (20 kg flour, 10 kg rice, 4 kg sugar, 4 L oil and 4 kg daal).
 - **R15:** Stock must never become negative. Distribution must refuse a package when any required item is insufficient, without changing any stock. The no-negative-stock behavior is verified with R19.
 
 ### Acceptance criteria
@@ -196,7 +196,7 @@ Volunteers need an accurate view of ration stock and the standard package quanti
 - **R14-a:** Given an item's client-confirmed threshold is T, when its stock is exactly T, then the item is included in the low-stock warning.
 - **R14-b:** Given an item's client-confirmed threshold is T, when its stock is less than T, then the item is included in the low-stock warning.
 - **R14-c:** Given an item's client-confirmed threshold is T, when its stock is greater than T, then the item is not included in the low-stock warning.
-- **R14-d:** Given multiple item thresholds are configured, when warnings are checked, then every item at or below its own applicable threshold is named once and no other item is named. Exact threshold quantities remain pending.
+- **R14-d:** Given multiple item thresholds are configured, when warnings are checked, then every item at or below its own applicable threshold is named once and no other item is named.
 - **R15-a:** Given a Large package requires 20 kg flour but only 19 kg flour is available, when distribution is attempted, then it is refused and every stock amount remains unchanged.
 
 ### Edge cases
@@ -322,7 +322,7 @@ Supervisors and volunteers need a reliable summary of monthly distributions to u
 | R6 income | Is monthly income of Rs 0 valid? Are negative amounts always invalid? | Resolved 2026-12-12: Rs 0 is valid; negative income is invalid. |
 | R8 eligibility | How should fractional per-person amounts be handled? | Resolved 2026-12-12: round to the nearest whole rupee; exact half-rupee values round up. |
 | R9 CNIC input | When may the full CNIC appear on screen? | Resolved 2026-12-12: it may be visible only in the active registration field while being entered; mask it after save and everywhere else. |
-| R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Client deferred threshold values until later feature work; warning implementation remains blocked. Comparison resolved 2026-12-12: at or below the threshold is low. |
+| R14 low stock | What are the low-stock quantities, and are they shared or item-specific? | Resolved 2026-12-29. Warn at or below one Large package of each item. |
 | R16 review | What does the supervisor's review do, and how is its outcome recorded? | Resolved 2026-12-12: supervisor records a final `eligible` or `not eligible` status; no ration is given before the decision. |
 | R18 monthly limit | Does "once a month" mean calendar month or a rolling period? Which timezone applies? | Resolved 2026-12-12: calendar month using `Asia/Karachi`. |
 | R16-R21 refusal order | If more than one distribution rule fails, which refusal reason should be shown first? | Resolved 2026-12-12: unregistered, review/not eligible, already served this month, insufficient stock. |
@@ -350,3 +350,4 @@ No pending answer should be guessed or presented as a client-approved rule.
 - v11 (2026-12-12): Verified the migration and access-policy SQL locally with an embedded Postgres engine; fixed a non-immutable generated column, an insert into a generated column and owner-bootstrap authorization. Added server data-layer tests with mocked Supabase clients.
 - v12 (2026-12-12): Applied the migration and ran the fictional-data access checks on the hosted Supabase project. Confirmed PA1/PA2 live: unauthenticated reads return zero rows on all desk tables. CI workflow pushed with workflow-scoped GitHub authorization. Google OAuth provider, staff invitations and deployment remain owner actions.
 - v13 (2026-12-14): Replaced Supabase Auth with Clerk as the sign-in provider. Supabase stays the database; `staff` and audit rows are keyed by Clerk user IDs and RLS reads them from `auth.jwt()->>'sub'`. Supabase third-party auth validates a Clerk `supabase` JWT.
+- v14 (2026-12-29): Confirmed the R14 thresholds. The previous test for unavailable warnings is superseded by boundary and replenishment checks.

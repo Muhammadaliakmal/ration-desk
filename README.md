@@ -14,7 +14,7 @@ The desk registers a household, calculates its eligibility from income per perso
 - [x] Stock: five items, whole-number additions and a Small/Large package reference.
 - [x] Distribution: eligible families only, one package per `Asia/Karachi` calendar month, atomic stock deductions and sequential slip numbers.
 - [x] Monthly report: families served, counts for every area, items used, eligible families not served and CSV export.
-- [ ] Low-stock warnings: blocked until the client confirms threshold quantities.
+- [x] Low-stock warnings appear at or below one Large package (20 kg flour, 10 kg rice, 4 kg sugar, 4 L oil and 4 kg daal).
 - [~] Supabase persistence, Clerk sign-in and role-based access: code is in the repository; live setup and verification are pending (see below).
 - [ ] Client change cards: not received yet.
 
