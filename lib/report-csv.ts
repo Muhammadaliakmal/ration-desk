@@ -44,7 +44,9 @@ export function buildReportCsv(month: string, report: MonthlyReport, families: F
     familyName = "",
     maskedCnic = "",
   ) => {
-    rows.push([month, section, label, value, unit, familyName, maskedCnic]);
+    // CSV quoting alone does not keep Excel from evaluating a name as a formula.
+    const name = /^\s*[=+@-]/.test(familyName) ? "'" + familyName : familyName;
+    rows.push([month, section, label, value, unit, name, maskedCnic]);
   };
 
   addRow("total", "Families served", String(report.familiesServed));

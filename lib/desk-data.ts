@@ -41,26 +41,37 @@ function friendlyDbError(error: { message: string; code?: string }): string {
 
 /** Server-only: rebuild the desk snapshot from RLS-protected Supabase tables. */
 export async function loadDeskSnapshot(): Promise<DeskData> {
-  const session = await requireStaff();
+  await requireStaff();
   const supabase = await createClient();
   if (!supabase) {
     throw new Error("Secure sign-in is not configured.");
   }
 
-  const [families, stock, distributions] = await Promise.all([
-    supabase.from("families").select("name,cnic,phone,area,members,income,status").order("id"),
-    supabase.from("stock").select("item,quantity"),
-    supabase.from("distributions").select("cnic,date,slip,package").order("id"),
+  // The server may cap a response below the requested page size. Advance
+  // by the number received and stop at the first response's exact count.
+  const readRows = async <T>(table: string, columns: string, order: string): Promise<T[]> => {
+    const rows: T[] = [];
+    let total: number | undefined;
+    do {
+      const { data, error, count } = await supabase
+        .from(table)
+        .select(columns, { count: "exact" })
+        .order(order)
+        .range(rows.length, rows.length + 499);
+      if (error || !data || count === null || (data.length === 0 && rows.length < (total ?? count))) {
+        throw new Error("Saved desk data could not be loaded.");
+      }
+      total ??= count;
+      rows.push(...(data as T[]));
+    } while (rows.length < total);
+    return rows;
+  };
+
+  const [familyRows, stockRows, distributionRows] = await Promise.all([
+    readRows<FamilyRow>("families", "name,cnic,phone,area,members,income,status", "id"),
+    readRows<StockRow>("stock", "item,quantity", "item"),
+    readRows<DistributionRow>("distributions", "cnic,date,slip,package", "id"),
   ]);
-
-  const firstError = families.error ?? stock.error ?? distributions.error;
-  if (firstError) {
-    throw new Error("Saved desk data could not be loaded.");
-  }
-
-  const familyRows = (families.data ?? []) as FamilyRow[];
-  const stockRows = (stock.data ?? []) as StockRow[];
-  const distributionRows = (distributions.data ?? []) as DistributionRow[];
 
   const quantities: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
   for (const row of stockRows) {

@@ -186,6 +186,13 @@ describe("monthly report", () => {
     expect(flourRow?.[3]).toBe(String(report.stockUsed.flour));
   });
 
+  it.each(["=1+1", "+1", "-1", "@example"])("R26 exports %s as text in spreadsheet cells", (name) => {
+    const desk = createRationDesk();
+    desk.registerFamily({ ...ELIGIBLE, name });
+    const csv = buildReportCsv("2026-12", desk.getMonthlyReport("2026-12"), getFamiliesFromDeskData(desk.getData()));
+    expect(parseCsv(csv).at(-1)?.[5]).toBe("'" + name);
+  });
+
   it("escapes commas and quotes in family names so the CSV opens correctly", () => {
     const desk = createRationDesk();
     desk.registerFamily({ ...ELIGIBLE, name: 'Khan, "Amina"', cnic: "42101-6666666-6" });

@@ -34,15 +34,18 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
 }));
 
-function tableBuilder(rows: unknown[]) {
+function tableBuilder(rows: unknown[], limit: number) {
   const builder = {
     select: () => builder,
-    order: async () => ({ data: rows, error: null }),
+    order: () => builder,
+    range: async (from: number, to: number) => ({
+      data: rows.slice(from, Math.min(to + 1, from + limit)), count: rows.length, error: null,
+    }),
     insert: async () => ({ error: state.insertError }),
     eq: () => builder,
     maybeSingle: async () => ({ data: null, error: null }),
     then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
-      Promise.resolve({ data: rows, error: null }).then(resolve, reject),
+      Promise.resolve({ data: rows.slice(0, limit), count: rows.length, error: null }).then(resolve, reject),
   };
   return builder;
 }
@@ -55,6 +58,7 @@ const client = {
         : table === "stock"
           ? state.stockRows
           : state.distributionRows,
+      table === "stock" ? 5 : 1,
     ),
   rpc: async (name: string, args: Record<string, unknown>) => {
     state.rpcCalls.push({ name, args });
@@ -166,6 +170,22 @@ describe("server-only desk data access", () => {
 
     expect(result.ok).toBe(true);
     expect(state.rpcCalls[0]?.name).toBe("set_review_status");
+  });
+
+  it("R22/R25 includes families and slips beyond a server page limit", async () => {
+    const served = "42101-1000002-2";
+    const waiting = "42101-1000003-3";
+    state.familyRows.push({ ...state.familyRows[0], cnic: served }, { ...state.familyRows[0], cnic: waiting });
+    state.distributionRows.push({ ...state.distributionRows[0], cnic: served, slip: "RD-000002" });
+    try {
+      const report = await getReportOnServer("2026-12");
+      expect(report.familiesServed).toBe(2);
+      expect(report.stockUsed.flour).toBe(20);
+      expect(report.notServed).toEqual([waiting]);
+    } finally {
+      state.familyRows.splice(1);
+      state.distributionRows.splice(1);
+    }
   });
 
   it("computes the report from server-loaded data", async () => {

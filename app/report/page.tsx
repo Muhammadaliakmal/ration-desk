@@ -27,11 +27,15 @@ export default function ReportPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
   const [month, setMonth] = useState("");
-  const [serverReport, setServerReport] = useState<MonthlyReport | null>(null);
   const [storageError, setStorageError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    setMonth(karachiMonth());
+  }, []);
+
+  useEffect(() => {
+    if (!month) return;
     let active = true;
     (async () => {
       try {
@@ -40,7 +44,6 @@ export default function ReportPage() {
         if (!active) return;
         setDesk(loadedDesk);
         setFamilies(getFamiliesFromDeskData(loadedDesk.getData()));
-        setMonth(karachiMonth());
       } catch (error) {
         if (active) setStorageError(`Saved desk data could not be loaded: ${describeError(error)}`);
       } finally {
@@ -50,37 +53,10 @@ export default function ReportPage() {
     return () => {
       active = false;
     };
-  }, [secure]);
+  }, [secure, month]);
 
-  useEffect(() => {
-    if (!secure || month === "") {
-      return;
-    }
-    let active = true;
-    (async () => {
-      try {
-        const response = await fetch(`/api/desk/report?month=${encodeURIComponent(month)}`, { cache: "no-store" });
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
-            ? payload.error
-            : "The monthly report could not be loaded.");
-        }
-        if (active) setServerReport(payload as MonthlyReport);
-      } catch (error) {
-        if (active) setStorageError(describeError(error));
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [month, secure]);
-
-  const report: MonthlyReport | null = secure
-    ? serverReport
-    : desk && month !== ""
-      ? desk.getMonthlyReport(month)
-      : null;
+  // Derive totals, names and the CSV from the same desk snapshot.
+  const report: MonthlyReport | null = desk && month ? desk.getMonthlyReport(month) : null;
   const areasCovered = report ? AREAS.filter((area) => report.byArea[area] > 0).length : 0;
   const itemsUsed = report ? ITEMS.filter((item) => report.stockUsed[item] > 0).length : 0;
 
@@ -117,8 +93,14 @@ export default function ReportPage() {
             type="month"
             name="month"
             value={month}
-            onChange={(event) => setMonth(event.target.value)}
-            disabled={isLoading || Boolean(storageError)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next === month) return;
+              setDesk(null);
+              setStorageError("");
+              setIsLoading(Boolean(next));
+              setMonth(next);
+            }}
           />
         </label>
       </section>
@@ -130,7 +112,7 @@ export default function ReportPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {storageError ? null : isLoading ? (
         <div className="empty-state"><span className="loading-mark" aria-hidden="true" /><p>Loading saved report data…</p></div>
       ) : !report ? (
         <div className="empty-state"><strong>Choose a report month</strong><p>Select a month to see its desk summary.</p></div>
