@@ -64,7 +64,7 @@ Deployment, live authenticated end-to-end checks, p95 measurement and submission
 
 ## Data and privacy
 
-Use made-up names, CNICs and phone numbers only. Until secure mode is enabled, records are stored in **localStorage on the current device**; there is no server, no sign-in and no shared data. Do not use real family details or deploy this preview. In secure mode, access requires a Clerk-authenticated account with a row in `public.staff`, and Supabase RLS enforces record access. Full CNICs are shown only while the registration/lookup field is active and are masked everywhere else.
+Use made-up names, CNICs and phone numbers only. Until secure mode is enabled, records are stored in **localStorage on the current device**; there is no server, no sign-in and no shared data. Do not use real family details or deploy this preview. In secure mode, access requires a Clerk-authenticated account with a row in `public.staff`, and Supabase RLS enforces record access. Full CNICs are shown only while the registration field is active. Distribution lookup stays hidden even while typing. Saved CNICs are masked everywhere on screen and in the CSV.
 
 ## Made by
 

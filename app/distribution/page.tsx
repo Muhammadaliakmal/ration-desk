@@ -42,7 +42,6 @@ function describeError(error: unknown): string {
 export default function DistributionPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [cnic, setCnic] = useState("");
-  const [cnicFocused, setCnicFocused] = useState(false);
   const [date, setDate] = useState("");
   const [formError, setFormError] = useState("");
   const [slip, setSlip] = useState<RationSlip | null>(null);
@@ -110,7 +109,6 @@ export default function DistributionPage() {
           quantities: result.package,
         });
         setCnic("");
-        setCnicFocused(false);
       } catch (error) {
         setFormError(`Ration was not recorded: ${describeError(error)}`);
       }
@@ -141,7 +139,6 @@ export default function DistributionPage() {
         quantities: result.package,
       });
       setCnic("");
-      setCnicFocused(false);
     } catch (error) {
       setFormError(`Ration was not recorded: ${describeError(error)}`);
     }
@@ -192,18 +189,15 @@ export default function DistributionPage() {
               <span>Family CNIC <span className="required-mark">*</span></span>
               <input
                 autoComplete="off"
-                inputMode="numeric"
                 name="cnic"
                 required
-                type={cnicFocused ? "text" : "password"}
+                type="password"
                 value={cnic}
-                onFocus={() => setCnicFocused(true)}
-                onBlur={() => setCnicFocused(false)}
                 onChange={(event) => setCnic(event.target.value)}
-                placeholder="42101-1234567-1"
+                placeholder="#####-#######-#"
                 disabled={isLoading || Boolean(storageError)}
               />
-              <small className="field-hint">Hidden when this field is not active.</small>
+              <small className="field-hint">Include both dashes. The number stays hidden as you type.</small>
             </label>
 
             <label className="field">

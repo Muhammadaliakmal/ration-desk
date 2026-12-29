@@ -239,7 +239,6 @@ export default function FamiliesPage() {
                   <span>CNIC <span className="required-mark">*</span></span>
                   <input
                     autoComplete="off"
-                    inputMode="numeric"
                     name="cnic"
                     required
                     type={cnicFocused ? "text" : "password"}

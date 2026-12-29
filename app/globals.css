@@ -596,6 +596,10 @@ h2 {
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
+.field input[name="cnic"]::-ms-reveal {
+  display: none;
+}
+
 .field input::placeholder {
   color: #66746a;
 }
